@@ -1,0 +1,112 @@
+-- ---------- Tabelas ----------
+
+create table if not exists public.configuracoes (
+  user_id           uuid primary key references auth.users(id) on delete cascade,
+  pct_necessidades  numeric(5,2) not null default 50,
+  pct_desejos       numeric(5,2) not null default 30,
+  pct_prioridades   numeric(5,2) not null default 20
+);
+
+create table if not exists public.categorias (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  nome       text not null,
+  bucket     text not null check (bucket in ('necessidade','desejo','prioridade')),
+  cor        text not null default '#1F6FEB',
+  criado_em  timestamptz not null default now(),
+  unique (user_id, nome)
+);
+
+create table if not exists public.receitas (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  descricao   text not null,
+  valor       numeric(12,2) not null check (valor >= 0),
+  competencia date not null,                   -- sempre o dia 1 do mês
+  recorrente  boolean not null default true,   -- repete nos meses seguintes
+  criado_em   timestamptz not null default now()
+);
+
+create table if not exists public.despesas_fixas (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null references auth.users(id) on delete cascade,
+  descricao      text not null,
+  valor          numeric(12,2) not null check (valor >= 0),
+  dia_vencimento int not null check (dia_vencimento between 1 and 31),
+  categoria_id   uuid not null references public.categorias(id) on delete restrict,
+  ativo          boolean not null default true,
+  criado_em      timestamptz not null default now()
+);
+
+create table if not exists public.lancamentos (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  data            date not null,
+  descricao       text not null,
+  valor           numeric(12,2) not null check (valor > 0),
+  categoria_id    uuid not null references public.categorias(id) on delete restrict,
+  tipo            text not null default 'variavel' check (tipo in ('fixa','variavel')),
+  pago            boolean not null default true,
+  despesa_fixa_id uuid references public.despesas_fixas(id) on delete set null,
+  observacao      text,
+  criado_em       timestamptz not null default now()
+);
+
+create index if not exists lancamentos_user_data_idx on public.lancamentos (user_id, data);
+
+-- impede gerar a mesma conta fixa duas vezes no mesmo mês
+create unique index if not exists lancamentos_fixa_mes_idx
+  on public.lancamentos (despesa_fixa_id, (extract(year from data)), (extract(month from data)))
+  where despesa_fixa_id is not null;
+
+-- ---------- Cada usuário só enxerga o que é dele ----------
+
+alter table public.configuracoes  enable row level security;
+alter table public.categorias     enable row level security;
+alter table public.receitas       enable row level security;
+alter table public.despesas_fixas enable row level security;
+alter table public.lancamentos    enable row level security;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['configuracoes','categorias','receitas','despesas_fixas','lancamentos'] loop
+    execute format('drop policy if exists "dono" on public.%I', t);
+    execute format(
+      'create policy "dono" on public.%I for all to authenticated
+         using (auth.uid() = user_id) with check (auth.uid() = user_id)', t);
+  end loop;
+end $$;
+
+-- ---------- Conta nova já nasce com config e categorias ----------
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.configuracoes (user_id) values (new.id) on conflict do nothing;
+
+  insert into public.categorias (user_id, nome, bucket, cor) values
+    (new.id, 'Moradia',               'necessidade', '#1F6FEB'),
+    (new.id, 'Alimentação',           'necessidade', '#2C7FF0'),
+    (new.id, 'Transporte',            'necessidade', '#4B93F2'),
+    (new.id, 'Contas de casa',        'necessidade', '#6BA6F4'),
+    (new.id, 'Saúde',                 'necessidade', '#8AB9F6'),
+    (new.id, 'Educação',              'necessidade', '#A9CCF8'),
+    (new.id, 'Restaurantes',          'desejo',      '#F08A24'),
+    (new.id, 'Delivery',              'desejo',      '#F39A42'),
+    (new.id, 'Streaming',             'desejo',      '#F6AA60'),
+    (new.id, 'Compras e roupas',      'desejo',      '#F8BA7E'),
+    (new.id, 'Viagens',               'desejo',      '#FAC99C'),
+    (new.id, 'Academia e lazer',      'desejo',      '#FCD9BA'),
+    (new.id, 'Pagar dívidas',         'prioridade',  '#2F9E5E'),
+    (new.id, 'Reserva de emergência', 'prioridade',  '#4CB077'),
+    (new.id, 'Investimentos',         'prioridade',  '#6AC290')
+  on conflict (user_id, nome) do nothing;
+
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();

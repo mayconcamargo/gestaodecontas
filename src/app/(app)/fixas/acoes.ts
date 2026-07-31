@@ -1,0 +1,76 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import { intervaloMes, parseValor } from "@/lib/format";
+import type { DespesaFixa } from "@/lib/types";
+
+export async function criarFixa(formData: FormData) {
+  const supabase = await criarClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const valor = parseValor(String(formData.get("valor")));
+  if (!(valor >= 0)) return;
+
+  await supabase.from("despesas_fixas").insert({
+    user_id: user.id,
+    descricao: String(formData.get("descricao")).trim(),
+    valor,
+    dia_vencimento: Number(formData.get("dia_vencimento")),
+    categoria_id: String(formData.get("categoria_id")),
+  });
+
+  revalidatePath("/fixas");
+}
+
+export async function alternarFixa(formData: FormData) {
+  const supabase = await criarClienteServidor();
+  await supabase.from("despesas_fixas")
+    .update({ ativo: formData.get("ativo") === "true" })
+    .eq("id", String(formData.get("id")));
+  revalidatePath("/fixas");
+}
+
+export async function excluirFixa(formData: FormData) {
+  const supabase = await criarClienteServidor();
+  await supabase.from("despesas_fixas").delete().eq("id", String(formData.get("id")));
+  revalidatePath("/fixas");
+}
+
+export async function gerarFixasDoMes(formData: FormData) {
+  const mes = String(formData.get("mes"));
+  const supabase = await criarClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { inicio, fim } = intervaloMes(mes);
+  const [ano, m] = mes.split("-").map(Number);
+  const ultimoDia = new Date(ano, m, 0).getDate();
+
+  const { data: fixas } = await supabase.from("despesas_fixas").select("*").eq("ativo", true);
+  const { data: jaGerados } = await supabase.from("lancamentos")
+    .select("despesa_fixa_id").gte("data", inicio).lte("data", fim)
+    .not("despesa_fixa_id", "is", null);
+
+  const feitos = new Set((jaGerados ?? []).map((l) => l.despesa_fixa_id));
+
+  const novos = ((fixas ?? []) as DespesaFixa[])
+    .filter((f) => !feitos.has(f.id))
+    .map((f) => ({
+      user_id: user.id,
+      data: `${ano}-${String(m).padStart(2, "0")}-${String(Math.min(f.dia_vencimento, ultimoDia)).padStart(2, "0")}`,
+      descricao: f.descricao,
+      valor: f.valor,
+      categoria_id: f.categoria_id,
+      tipo: "fixa" as const,
+      pago: false,
+      despesa_fixa_id: f.id,
+    }));
+
+  if (novos.length) await supabase.from("lancamentos").insert(novos);
+
+  revalidatePath("/fixas");
+  revalidatePath("/lancamentos");
+  revalidatePath("/dashboard");
+}
