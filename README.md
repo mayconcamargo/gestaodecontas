@@ -4,6 +4,9 @@ App web para organizar a renda mensal em três grupos — **Necessidades (50%)**
 
 Multiusuário desde o início: cada pessoa só enxerga os próprios dados (isolamento via Row Level Security no banco).
 
+- **Produção:** https://gestaodecontas.vercel.app
+- **Repositório:** git@github.com:mayconcamargo/gestaodecontas.git
+
 ---
 
 ## Índice
@@ -193,12 +196,25 @@ O botão está **comentado** em `src/components/auth/FormularioAuth.tsx` (não f
 
 ## 8. Publicar em produção (Vercel)
 
-1. `git init && git add . && git commit -m "primeira versao"`, suba para um repositório no GitHub.
-2. Importe o repositório em [vercel.com](https://vercel.com) (New Project).
-3. Em **Environment Variables**, adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (os mesmos valores do `.env.local`).
-4. Depois do deploy, volte ao Supabase em **Authentication → URL Configuration** e defina a URL de produção em *Site URL* e adicione `https://sua-url.vercel.app/**` em *Redirect URLs* — sem isso o login quebra em produção.
+Já publicado em **https://gestaodecontas.vercel.app**, a partir do repositório `git@github.com:mayconcamargo/gestaodecontas.git` (branch `main`). Depois de publicado, o app roda inteiramente na infraestrutura da Vercel + Supabase — não depende de nenhuma máquina local ligada; cada `git push` para `main` gera um novo deploy automático.
 
-Depois de publicado, o app roda inteiramente na infraestrutura da Vercel + Supabase — não depende de nenhuma máquina local ligada.
+### Passo a passo (do zero)
+
+1. `git init && git add . && git commit -m "primeira versao"`, configure um remoto SSH e suba para o GitHub:
+   ```bash
+   git remote add origin git@github.com:usuario/repositorio.git
+   git branch -M main
+   git push -u origin main
+   ```
+   Se o `git push` falhar com `Permission denied (publickey)`, gere uma chave (`ssh-keygen -t ed25519 -C "seu@email.com"`) e cadastre a pública em **github.com/settings/ssh/new**.
+2. Importe o repositório em [vercel.com](https://vercel.com) (**Add New → Project**).
+3. Em **Settings → Environment Variables**, adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (os mesmos valores do `.env.local`). Se adicionar depois do primeiro deploy, é preciso rodar um **Redeploy** — variáveis `NEXT_PUBLIC_*` são embutidas no código no momento do build, não lidas em tempo de execução.
+4. Depois do deploy, volte ao Supabase em **Authentication → URL Configuration** e defina a URL de produção em *Site URL*, e adicione `https://sua-url.vercel.app/**` em *Redirect URLs* — sem isso o login quebra em produção.
+
+### Problemas reais encontrados ao publicar (e como resolver)
+
+- **Site inteiro redirecionando para um login da Vercel** (`vercel.com/sso-api?...`): o projeto estava com **Deployment Protection** ativo (Settings → Deployment Protection → Vercel Authentication). Para um app pessoal público, desligue o toggle "Require Log In" e salve.
+- **Toda rota retornando `404 NOT_FOUND` da própria Vercel** (não é o 404 do Next.js — o build até terminava "Ready" sem erro nenhum): o **Framework Preset** do projeto estava em **"Other"** em vez de **"Next.js"** (Settings → Build and Deployment → Framework Settings). Isso acontece quando o primeiro commit importado não tinha `package.json` na raiz (por exemplo, se o repositório no GitHub foi criado com a opção "inicializar com README" e só depois recebeu o código real) — a Vercel detecta o framework uma vez na importação e não refaz a detecção sozinha depois. Corrigir: trocar o preset para "Next.js", salvar e rodar **Redeploy**.
 
 ---
 
