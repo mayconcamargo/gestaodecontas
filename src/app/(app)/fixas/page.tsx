@@ -1,8 +1,9 @@
 import { Trash2, Repeat } from "lucide-react";
 import { Cabecalho } from "@/components/layout/Cabecalho";
-import { criarFixa, excluirFixa, alternarFixa, gerarFixasDoMes } from "./acoes";
+import { FormNovaFixa } from "@/components/fixas/FormNovaFixa";
+import { excluirFixa, alternarFixa, gerarFixasDoMes } from "./acoes";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { BUCKETS, ROTULO_BUCKET, COR_BUCKET, type Categoria, type DespesaFixa } from "@/lib/types";
+import { COR_BUCKET, type Categoria, type DespesaFixa } from "@/lib/types";
 import { brl, competenciaAtual, nomeMes } from "@/lib/format";
 
 export default async function Fixas({
@@ -38,34 +39,7 @@ export default async function Fixas({
         </p>
       )}
 
-      <form action={criarFixa} className="card grid gap-3 md:grid-cols-[1fr_140px_110px_220px_auto] md:items-end">
-        <div>
-          <label className="label" htmlFor="descricao">Descrição</label>
-          <input id="descricao" name="descricao" required className="campo" placeholder="Ex.: Aluguel" />
-        </div>
-        <div>
-          <label className="label" htmlFor="valor">Valor</label>
-          <input id="valor" name="valor" required inputMode="decimal" className="campo num" placeholder="0,00" />
-        </div>
-        <div>
-          <label className="label" htmlFor="dia">Vence dia</label>
-          <input id="dia" name="dia_vencimento" type="number" min={1} max={31} defaultValue={10} className="campo num" />
-        </div>
-        <div>
-          <label className="label" htmlFor="categoria">Categoria</label>
-          <select id="categoria" name="categoria_id" required defaultValue="" className="campo">
-            <option value="" disabled>Selecione...</option>
-            {BUCKETS.map((b) => (
-              <optgroup key={b} label={ROTULO_BUCKET[b]}>
-                {categorias.filter((c) => c.bucket === b).map((c) => (
-                  <option key={c.id} value={c.id}>{c.nome}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-        <button className="btn" disabled={categorias.length === 0}>Adicionar conta fixa</button>
-      </form>
+      <FormNovaFixa categorias={categorias} />
 
       <section className="card">
         {fixas.length === 0 ? (

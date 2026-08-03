@@ -4,7 +4,7 @@ export function Moldura({ titulo, subtitulo, children }: {
   return (
     <main className="min-h-screen grid lg:grid-cols-2">
       <section className="hidden lg:flex flex-col justify-between bg-tinta text-white p-12">
-        <p className="rotulo text-white/60">Método 50-30-20</p>
+        <p className="rotulo text-white/60">CamFinx</p>
         <div className="space-y-8">
           <h1 className="text-5xl leading-[1.05] font-display">
             Seu salário<br />já tem dono.<br />

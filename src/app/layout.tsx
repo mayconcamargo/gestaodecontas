@@ -7,7 +7,7 @@ const corpo = Inter({ subsets: ["latin"], variable: "--fonte-corpo" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--fonte-mono" });
 
 export const metadata: Metadata = {
-  title: "Método 50-30-20",
+  title: "CamFinx",
   description: "Controle financeiro pessoal com necessidades, desejos e prioridades.",
 };
 

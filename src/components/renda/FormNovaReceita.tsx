@@ -1,0 +1,59 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { criarReceita } from "@/app/(app)/renda/acoes";
+
+export function FormNovaReceita({ mes }: { mes: string }) {
+  const [descricao, setDescricao] = useState("");
+  const [valor, setValor] = useState("");
+  const [recorrente, setRecorrente] = useState(true);
+  const [tentouSalvar, setTentouSalvar] = useState(false);
+  const [salvando, iniciar] = useTransition();
+
+  const semDescricao = tentouSalvar && !descricao.trim();
+  const semValor = tentouSalvar && !valor.trim();
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setTentouSalvar(true);
+    if (!descricao.trim() || !valor.trim()) return;
+
+    const formData = new FormData();
+    formData.set("mes", mes);
+    formData.set("descricao", descricao);
+    formData.set("valor", valor);
+    if (recorrente) formData.set("recorrente", "on");
+
+    iniciar(async () => {
+      await criarReceita(formData);
+      setDescricao("");
+      setValor("");
+      setTentouSalvar(false);
+    });
+  }
+
+  return (
+    <form onSubmit={enviar} className="card grid gap-3 md:grid-cols-[1fr_150px_auto_auto] md:items-end">
+      <div className="relative">
+        <label className="label" htmlFor="descricao">De onde vem *</label>
+        <input id="descricao" className={`campo ${semDescricao ? "border-alerta" : ""}`}
+          value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: Salário" />
+        {semDescricao && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
+      </div>
+      <div className="relative">
+        <label className="label" htmlFor="valor">Valor *</label>
+        <input id="valor" inputMode="decimal" className={`campo num ${semValor ? "border-alerta" : ""}`}
+          value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0,00" />
+        {semValor && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
+      </div>
+      <label className="flex items-center gap-2 text-sm h-11">
+        <input type="checkbox" checked={recorrente} onChange={(e) => setRecorrente(e.target.checked)}
+          className="size-4 accent-[#10233A]" />
+        Repete todo mês
+      </label>
+      <button className="btn" disabled={salvando}>
+        {salvando ? "Adicionando..." : "Adicionar renda"}
+      </button>
+    </form>
+  );
+}

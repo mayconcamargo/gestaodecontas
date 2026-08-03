@@ -1,6 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { Cabecalho } from "@/components/layout/Cabecalho";
-import { criarReceita, excluirReceita } from "./acoes";
+import { FormNovaReceita } from "@/components/renda/FormNovaReceita";
+import { excluirReceita } from "./acoes";
 import { carregarMes } from "@/lib/dados";
 import { brl, competenciaAtual, nomeMes } from "@/lib/format";
 
@@ -21,22 +22,7 @@ export default async function Renda({
       <Cabecalho titulo="Renda"
         descricao={`${brl(renda)} disponíveis em ${nomeMes(mes)}`} mes={mes} />
 
-      <form action={criarReceita} className="card grid gap-3 md:grid-cols-[1fr_150px_auto_auto] md:items-end">
-        <input type="hidden" name="mes" value={mes} />
-        <div>
-          <label className="label" htmlFor="descricao">De onde vem</label>
-          <input id="descricao" name="descricao" required className="campo" placeholder="Ex.: Salário" />
-        </div>
-        <div>
-          <label className="label" htmlFor="valor">Valor</label>
-          <input id="valor" name="valor" required inputMode="decimal" className="campo num" placeholder="0,00" />
-        </div>
-        <label className="flex items-center gap-2 text-sm h-11">
-          <input type="checkbox" name="recorrente" defaultChecked className="size-4 accent-[#10233A]" />
-          Repete todo mês
-        </label>
-        <button className="btn">Adicionar renda</button>
-      </form>
+      <FormNovaReceita mes={mes} />
 
       <div className="grid md:grid-cols-2 gap-4">
         <section className="card">

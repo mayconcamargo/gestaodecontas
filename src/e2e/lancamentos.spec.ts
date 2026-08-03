@@ -1,6 +1,24 @@
 import { test, expect } from "./fixtures";
 
 test.describe("Lançamentos e renda — parser de valores em formato brasileiro", () => {
+  test("em Renda, clicar em Adicionar sem preencher destaca descrição e valor em vermelho", async ({ contaNova, page }) => {
+    await page.goto("/renda");
+
+    const descricao = page.locator("#descricao");
+    const valor = page.locator("#valor");
+
+    await page.click('button:has-text("Adicionar renda")');
+
+    await expect(descricao).toHaveClass(/border-alerta/);
+    await expect(valor).toHaveClass(/border-alerta/);
+    await expect(page.getByText("Campo obrigatório.")).toHaveCount(2);
+
+    await descricao.fill("Salário");
+    await valor.fill("3.500,00");
+    await expect(descricao).not.toHaveClass(/border-alerta/);
+    await expect(valor).not.toHaveClass(/border-alerta/);
+  });
+
   test("aceita milhar com ponto e decimal com vírgula (1.500,00)", async ({ contaNova, page }) => {
     await page.goto("/renda");
     await page.fill("#descricao", "Salário");
@@ -12,7 +30,7 @@ test.describe("Lançamentos e renda — parser de valores em formato brasileiro"
     await page.fill('input[aria-label="Descrição"]', "Aluguel");
     await page.fill('input[aria-label="Valor"]', "1.500,00");
     await page.locator('select[aria-label="Categoria"]').selectOption({ index: 1 });
-    await page.click('button:has-text("Salvar 1 lançamento")');
+    await page.click('button:has-text("Salvar")');
 
     await expect(page.getByText("lançamento(s) salvos")).toBeVisible();
     await expect(page.locator("table tbody tr").first()).toContainText("R$ 1.500,00");
@@ -37,7 +55,33 @@ test.describe("Lançamentos e renda — parser de valores em formato brasileiro"
 
     await expect(page.getByText("R$ 340,40")).toBeVisible();
 
-    await page.click('button:has-text("Salvar 2 lançamentos")');
+    await page.click('button:has-text("Salvar")');
     await expect(page.getByText("2 lançamento(s) salvos")).toBeVisible();
+  });
+
+  test("clicar em Salvar sem preencher descrição, valor e categoria destaca os campos em vermelho", async ({ contaNova, page }) => {
+    await page.goto("/lancamentos");
+
+    const descricao = page.locator('input[aria-label="Descrição"]');
+    const valor = page.locator('input[aria-label="Valor"]');
+    const categoria = page.locator('select[aria-label="Categoria"]');
+
+    await expect(descricao).not.toHaveClass(/border-alerta/);
+    await expect(valor).not.toHaveClass(/border-alerta/);
+    await expect(categoria).not.toHaveClass(/border-alerta/);
+
+    await page.click('button:has-text("Salvar")');
+
+    await expect(descricao).toHaveClass(/border-alerta/);
+    await expect(valor).toHaveClass(/border-alerta/);
+    await expect(categoria).toHaveClass(/border-alerta/);
+    await expect(page.getByText("Campo obrigatório.")).toHaveCount(3);
+
+    await descricao.fill("Aluguel");
+    await valor.fill("100,00");
+    await categoria.selectOption({ index: 1 });
+    await expect(descricao).not.toHaveClass(/border-alerta/);
+    await expect(valor).not.toHaveClass(/border-alerta/);
+    await expect(categoria).not.toHaveClass(/border-alerta/);
   });
 });

@@ -1,6 +1,28 @@
 import { test, expect } from "./fixtures";
 
 test.describe("Contas fixas", () => {
+  test("clicar em Adicionar conta fixa sem preencher os campos obrigatórios destaca em vermelho", async ({ contaNova, page }) => {
+    await page.goto("/fixas");
+
+    const descricao = page.locator("#descricao");
+    const valor = page.locator("#valor");
+    const categoria = page.locator("#categoria");
+
+    await page.click('button:has-text("Adicionar conta fixa")');
+
+    await expect(descricao).toHaveClass(/border-alerta/);
+    await expect(valor).toHaveClass(/border-alerta/);
+    await expect(categoria).toHaveClass(/border-alerta/);
+    await expect(page.getByText("Campo obrigatório.")).toHaveCount(3);
+
+    await descricao.fill("Aluguel");
+    await valor.fill("1.200,00");
+    await categoria.selectOption({ label: "Moradia" });
+    await expect(descricao).not.toHaveClass(/border-alerta/);
+    await expect(valor).not.toHaveClass(/border-alerta/);
+    await expect(categoria).not.toHaveClass(/border-alerta/);
+  });
+
   test("permite selecionar uma categoria e cadastrar a conta fixa", async ({ contaNova, page }) => {
     await page.goto("/fixas");
 

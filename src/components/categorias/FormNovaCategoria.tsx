@@ -1,0 +1,60 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { criarCategoria } from "@/app/(app)/categorias/acoes";
+import { BUCKETS, ROTULO_BUCKET } from "@/lib/types";
+
+export function FormNovaCategoria() {
+  const [nome, setNome] = useState("");
+  const [bucket, setBucket] = useState("necessidade");
+  const [cor, setCor] = useState("#1F6FEB");
+  const [tentouSalvar, setTentouSalvar] = useState(false);
+  const [salvando, iniciar] = useTransition();
+
+  const semNome = tentouSalvar && !nome.trim();
+  const semGrupo = tentouSalvar && !bucket;
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setTentouSalvar(true);
+    if (!nome.trim() || !bucket) return;
+
+    const formData = new FormData();
+    formData.set("nome", nome);
+    formData.set("bucket", bucket);
+    formData.set("cor", cor);
+
+    iniciar(async () => {
+      await criarCategoria(formData);
+      setNome("");
+      setTentouSalvar(false);
+    });
+  }
+
+  return (
+    <form onSubmit={enviar} className="card grid gap-3 md:grid-cols-[1fr_240px_80px_auto] md:items-end">
+      <div className="relative">
+        <label className="label" htmlFor="nome">Nome *</label>
+        <input id="nome" className={`campo ${semNome ? "border-alerta" : ""}`}
+          value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Farmácia" />
+        {semNome && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
+      </div>
+      <div className="relative">
+        <label className="label" htmlFor="bucket">Grupo *</label>
+        <select id="bucket" className={`campo ${semGrupo ? "border-alerta" : ""}`}
+          value={bucket} onChange={(e) => setBucket(e.target.value)}>
+          {BUCKETS.map((b) => <option key={b} value={b}>{ROTULO_BUCKET[b]}</option>)}
+        </select>
+        {semGrupo && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
+      </div>
+      <div>
+        <label className="label" htmlFor="cor">Cor</label>
+        <input id="cor" type="color" className="campo p-1 cursor-pointer"
+          value={cor} onChange={(e) => setCor(e.target.value)} />
+      </div>
+      <button className="btn" disabled={salvando}>
+        {salvando ? "Adicionando..." : "Adicionar categoria"}
+      </button>
+    </form>
+  );
+}

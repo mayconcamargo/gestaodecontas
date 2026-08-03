@@ -18,6 +18,7 @@ const linhaVazia = (base?: Linha): Linha => ({
 export function FormLancamentos({ categorias }: { categorias: Categoria[] }) {
   const [linhas, setLinhas] = useState<Linha[]>([linhaVazia()]);
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [tentouSalvar, setTentouSalvar] = useState(false);
   const [salvando, iniciar] = useTransition();
 
   const atualizar = (i: number, campo: keyof Linha, valor: string) =>
@@ -25,8 +26,13 @@ export function FormLancamentos({ categorias }: { categorias: Categoria[] }) {
 
   const total = linhas.reduce((s, l) => s + (parseValor(l.valor) || 0), 0);
 
+  const semDescricao = (l: Linha) => tentouSalvar && !l.descricao.trim();
+  const semValor = (l: Linha) => tentouSalvar && !(parseValor(l.valor) > 0);
+  const semCategoria = (l: Linha) => tentouSalvar && !l.categoria_id;
+
   function enviar() {
     setMsg(null);
+    setTentouSalvar(true);
     iniciar(async () => {
       const r = await salvarLancamentos(
         linhas.map((l) => ({
@@ -38,6 +44,7 @@ export function FormLancamentos({ categorias }: { categorias: Categoria[] }) {
       );
       if (r.erro) return setMsg({ tipo: "erro", texto: r.erro });
       setLinhas([linhaVazia(linhas[linhas.length - 1])]);
+      setTentouSalvar(false);
       setMsg({ tipo: "ok", texto: `${r.ok} lançamento(s) salvos.` });
     });
   }
@@ -52,29 +59,49 @@ export function FormLancamentos({ categorias }: { categorias: Categoria[] }) {
         <p className="text-sm text-fraco">Total desta remessa <span className="num text-tinta">{brl(total)}</span></p>
       </div>
 
+      <div className="hidden md:grid gap-2 md:grid-cols-[130px_1fr_130px_200px_40px] mb-1">
+        <span className="label mb-0">Data</span>
+        <span className="label mb-0">Descrição *</span>
+        <span className="label mb-0">Valor *</span>
+        <span className="label mb-0">Categoria *</span>
+        <span />
+      </div>
+
       <div className="space-y-2">
         {linhas.map((l, i) => (
           <div key={i} className="grid gap-2 md:grid-cols-[130px_1fr_130px_200px_40px]">
             <input type="date" className="campo" value={l.data} aria-label="Data"
               onChange={(e) => atualizar(i, "data", e.target.value)} />
 
-            <input className="campo" placeholder="Descrição" value={l.descricao} aria-label="Descrição"
-              onChange={(e) => atualizar(i, "descricao", e.target.value)} />
+            <div className="relative">
+              <input className={`campo ${semDescricao(l) ? "border-alerta" : ""}`}
+                placeholder="Descrição" value={l.descricao} aria-label="Descrição"
+                onChange={(e) => atualizar(i, "descricao", e.target.value)} />
+              {semDescricao(l) && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
+            </div>
 
-            <input className="campo num" inputMode="decimal" placeholder="0,00" value={l.valor} aria-label="Valor"
-              onChange={(e) => atualizar(i, "valor", e.target.value)} />
+            <div className="relative">
+              <input className={`campo num ${semValor(l) ? "border-alerta" : ""}`}
+                inputMode="decimal" placeholder="0,00" value={l.valor} aria-label="Valor"
+                onChange={(e) => atualizar(i, "valor", e.target.value)} />
+              {semValor(l) && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
+            </div>
 
-            <select className="campo" value={l.categoria_id} aria-label="Categoria"
-              onChange={(e) => atualizar(i, "categoria_id", e.target.value)}>
-              <option value="">Categoria...</option>
-              {BUCKETS.map((b) => (
-                <optgroup key={b} label={ROTULO_BUCKET[b]}>
-                  {categorias.filter((c) => c.bucket === b).map((c) => (
-                    <option key={c.id} value={c.id}>{c.nome}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <div className="relative">
+              <select className={`campo ${semCategoria(l) ? "border-alerta" : ""}`}
+                value={l.categoria_id} aria-label="Categoria"
+                onChange={(e) => atualizar(i, "categoria_id", e.target.value)}>
+                <option value="">Categoria...</option>
+                {BUCKETS.map((b) => (
+                  <optgroup key={b} label={ROTULO_BUCKET[b]}>
+                    {categorias.filter((c) => c.bucket === b).map((c) => (
+                      <option key={c.id} value={c.id}>{c.nome}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              {semCategoria(l) && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
+            </div>
 
             <button type="button" aria-label="Remover linha"
               className="btn btn-claro w-10 px-0 text-fraco hover:text-alerta"
@@ -85,19 +112,25 @@ export function FormLancamentos({ categorias }: { categorias: Categoria[] }) {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2 items-center mt-4">
-        <button type="button" className="btn btn-claro"
-          onClick={() => setLinhas((ls) => [...ls, linhaVazia(ls[ls.length - 1])])}>
-          <Plus size={16} /> Adicionar linha
-        </button>
+      <div className="flex flex-wrap gap-2 items-center justify-between mt-4">
+        <div className="flex flex-wrap gap-2 items-center">
+          <button type="button" className="btn btn-claro"
+            onClick={() => setLinhas((ls) => [...ls, linhaVazia(ls[ls.length - 1])])}>
+            <Plus size={16} /> Adicionar linha
+          </button>
 
-        <button type="button" className="btn" onClick={enviar} disabled={salvando}>
-          {salvando ? "Salvando..." : `Salvar ${linhas.length} lançamento${linhas.length > 1 ? "s" : ""}`}
-        </button>
+          <button type="button" className="btn" onClick={enviar} disabled={salvando}>
+            {salvando ? "Salvando..." : "Salvar"}
+          </button>
 
-        {msg && (
-          <span className={`text-sm ${msg.tipo === "ok" ? "text-prioridade" : "text-alerta"}`}>{msg.texto}</span>
-        )}
+          {msg && (
+            <span className={`text-sm ${msg.tipo === "ok" ? "text-prioridade" : "text-alerta"}`}>{msg.texto}</span>
+          )}
+        </div>
+
+        <span className="text-sm text-fraco">
+          {linhas.length} lançamento{linhas.length > 1 ? "s" : ""}
+        </span>
       </div>
     </section>
   );

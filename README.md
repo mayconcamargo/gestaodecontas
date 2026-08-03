@@ -1,4 +1,4 @@
-# Método 50-30-20 — Controle financeiro pessoal
+# CamFinx — Método 50-30-20
 
 App web para organizar a renda mensal em três grupos — **Necessidades (50%)**, **Desejos (30%)** e **Prioridades financeiras (20%)** — com dashboard visual, lançamento de gastos avulso ou em lote, contas fixas recorrentes e diagnóstico automático de onde o dinheiro está estourando.
 
@@ -18,8 +18,9 @@ Multiusuário desde o início: cada pessoa só enxerga os próprios dados (isola
 5. [Banco de dados e segurança](#5-banco-de-dados-e-segurança)
 6. [Testes automatizados (e2e)](#6-testes-automatizados-e2e)
 7. [Login com Google](#7-login-com-google)
-8. [Publicar em produção (Vercel)](#8-publicar-em-produção-vercel)
-9. [Decisões e desvios do plano original](#9-decisões-e-desvios-do-plano-original)
+8. [Senha: regras, mostrar/ocultar e recuperação por código](#8-senha-regras-mostrarocultar-e-recuperação-por-código)
+9. [Publicar em produção (Vercel)](#9-publicar-em-produção-vercel)
+10. [Decisões e desvios do plano original](#10-decisões-e-desvios-do-plano-original)
 
 ---
 
@@ -56,6 +57,8 @@ npx playwright install chromium
 ### Pré-requisitos
 - Node.js 20+ (`node -v`)
 - Uma conta e um projeto criado em [supabase.com](https://supabase.com)
+
+> **Use um projeto Supabase separado para desenvolvimento/testes locais**, diferente do projeto de produção (que a Vercel usa via suas próprias variáveis de ambiente, configuradas direto no painel dela — nunca a partir do `.env.local`). Rodar os testes e2e localmente cria dezenas de contas reais a cada execução; se isso acontecer no mesmo projeto da produção, você esbarra no limite de cadastros por hora do Supabase e passa a afetar usuários reais. O `.env.local` (gitignored, nunca vai para o repositório nem para a Vercel) deve apontar sempre para o projeto de dev/teste.
 
 ### Passo a passo
 
@@ -152,10 +155,15 @@ Todo campo de valor aceita o formato brasileiro. Regra: se o texto tem vírgula,
 
 ## 5. Banco de dados e segurança
 
-5 tabelas (`configuracoes`, `categorias`, `receitas`, `despesas_fixas`, `lancamentos`), todas com **Row Level Security** ligado e uma política única (`"dono"`) que restringe select/insert/update/delete a `auth.uid() = user_id`. Isso significa:
+6 tabelas (`perfis`, `configuracoes`, `categorias`, `receitas`, `despesas_fixas`, `lancamentos`), todas com **Row Level Security** ligado.
+
+As 5 últimas usam uma política única (`"dono"`) que restringe select/insert/update/delete a `auth.uid() = user_id`. Isso significa:
 - As queries no código **nunca** filtram por `user_id` manualmente — o banco já garante o isolamento.
-- Um gatilho (`handle_new_user`) roda automaticamente no `auth.users` a cada cadastro novo e insere a configuração padrão (50/30/20) e as 15 categorias padrão para a conta.
 - Categorias com lançamentos ou contas fixas vinculadas não podem ser excluídas (`on delete restrict`) — a UI mostra uma mensagem amigável nesse caso em vez de falhar em silêncio.
+
+`perfis` é a exceção proposital: a política (`"leitura_geral"`) deixa **qualquer pessoa autenticada ver todas as linhas**, não só a própria — é ela que espelha os cadastros de `auth.users` (schema interno do Supabase, sem visão direta pelo Table Editor) para dentro do `public`, com `email` e `criado_em`. Só o gatilho grava nela (roda como `security definer`); ninguém insere/edita direto.
+
+Um gatilho (`handle_new_user`) roda automaticamente no `auth.users` a cada cadastro novo e insere a linha em `perfis`, a configuração padrão (50/30/20) e as 15 categorias padrão para a conta.
 
 ---
 
@@ -170,6 +178,8 @@ Ficam em `src/e2e/`, escritos com Playwright:
 | `lancamentos.spec.ts` | O parser de valores aceita formato brasileiro com milhar (`1.500,00`), lançamento em lote soma o total corretamente |
 | `fixas.spec.ts` | Seleção de categoria funciona e salva a conta fixa; gerar contas do mês não duplica ao rodar duas vezes |
 | `responsivo.spec.ts` | Nenhuma página gera scroll horizontal do celular (375px) a um monitor 4K (3840px); em telas largas o conteúdo fica centralizado, não colado à esquerda |
+| `senha.spec.ts` | Cada regra de senha (maiúscula, número, tamanho mínimo) barra o cadastro com a mensagem certa; confirmar senha diferente é recusado; o botão de mostrar/ocultar alterna o `type` do campo |
+| `esqueci-senha.spec.ts` | Navegação entre as três etapas do fluxo de recuperação; código inválido mostra erro e não avança para a troca de senha (o envio real do e-mail/código não é verificável em teste automatizado) |
 
 Rodar:
 
@@ -194,7 +204,38 @@ O botão está **comentado** em `src/components/auth/FormularioAuth.tsx` (não f
 
 ---
 
-## 8. Publicar em produção (Vercel)
+## 8. Senha: regras, mostrar/ocultar e recuperação por código
+
+### Regras de senha
+Aplicadas no cadastro (`FormularioAuth.tsx`) e na troca de senha pelo fluxo de recuperação, via `validarSenha` em `src/lib/senha.ts`: mínimo de 6 caracteres, pelo menos 1 letra maiúscula, 1 minúscula e 1 número. A validação é só no cliente (o Supabase Auth em si só exige 6+ caracteres) — a mensagem de erro aponta a primeira regra que falhar.
+
+### Mostrar/ocultar senha
+`src/components/auth/CampoSenha.tsx` é um input de senha reutilizável com o botão de olho (ícones `Eye`/`EyeOff` do lucide-react) que alterna o `type` entre `password` e `text`. Usado em todos os campos de senha do app (entrar, criar conta, confirmar senha, recuperação).
+
+### Confirmar senha no cadastro
+A tela de criar conta pede a senha duas vezes; o envio só segue adiante se as duas baterem e passarem em `validarSenha`.
+
+### "Esqueci minha senha" (código por e-mail)
+Fluxo em três etapas na rota `/esqueci-senha` (`FormularioEsqueciSenha.tsx`), pública mas fora da lista de rotas que redirecionam quem já está logado (ver comentário em `src/proxy.ts`):
+
+1. **E-mail** → `supabase.auth.resetPasswordForEmail(email)`.
+2. **Código** → `supabase.auth.verifyOtp({ email, token, type: "recovery" })`. Acertar o código já autentica a pessoa (sessão de recuperação).
+3. **Nova senha + confirmar** → `supabase.auth.updateUser({ password })`, aproveitando a sessão criada no passo 2, e redireciona para o dashboard.
+
+**Passo manual obrigatório no Supabase** — por padrão o e-mail de recuperação do Supabase manda um **link** (`{{ .ConfirmationURL }}`), não um código. Para a pessoa receber o código de 6 dígitos que esse fluxo pede, edite o template em **Authentication → Email Templates → Reset Password** e troque o corpo para usar `{{ .Token }}`, por exemplo:
+
+```html
+<h2>Redefinir senha</h2>
+<p>Use o código abaixo para redefinir sua senha no CamFinx:</p>
+<h1>{{ .Token }}</h1>
+<p>Esse código expira em 1 hora. Se você não pediu isso, ignore este e-mail.</p>
+```
+
+Sem esse ajuste, o e-mail chega só com o link antigo e o campo de código fica sem o que preencher.
+
+---
+
+## 9. Publicar em produção (Vercel)
 
 Já publicado em **https://gestaodecontas.vercel.app**, a partir do repositório `git@github.com:mayconcamargo/gestaodecontas.git` (branch `main`). Depois de publicado, o app roda inteiramente na infraestrutura da Vercel + Supabase — não depende de nenhuma máquina local ligada; cada `git push` para `main` gera um novo deploy automático.
 
@@ -218,7 +259,7 @@ Já publicado em **https://gestaodecontas.vercel.app**, a partir do repositório
 
 ---
 
-## 9. Decisões e desvios do plano original
+## 10. Decisões e desvios do plano original
 
 O plano inicial do app foi escrito para **Next.js 15**; o `create-next-app` instalou a **16.2.12**, que trouxe mudanças relevantes:
 
@@ -235,3 +276,6 @@ Correções feitas em cima do plano original:
 - **Categoria em branco no formulário de Contas fixas**: o `<select>` não tinha opção vazia — se a lista de categorias estivesse vazia, a pessoa não conseguia ver isso. Agora tem opção "Selecione..." e um aviso quando não há nenhuma categoria cadastrada.
 - **Tela grande (27"/32")**: o conteúdo principal ficava colado à esquerda da tela, deixando um vão vazio enorme à direita em monitores largos. `main` agora centraliza (`mx-auto`) dentro do espaço disponível.
 - **Login com Google**: desativado (comentado) até o provedor ser configurado no Supabase — veja a [seção 7](#7-login-com-google).
+- **Marca**: o app passou a se chamar **CamFinx** (título da aba, barra lateral e tela de login). "Método 50-30-20" continua sendo o nome da metodologia em si, mas não aparece mais como texto de marca na interface. Só a marca mudou — pasta do projeto, repositório no GitHub e domínio na Vercel continuam com os nomes técnicos originais (`financas`/`gestaodecontas`), pra não quebrar o que já estava publicado.
+- **Regras de senha, mostrar/ocultar e recuperação por código**: veja a [seção 8](#8-senha-regras-mostrarocultar-e-recuperação-por-código).
+- **Tabela `perfis`**: criada para espelhar os cadastros de `auth.users` dentro do schema `public`, já que esse schema interno do Supabase não aparece no Table Editor — veja a [seção 5](#5-banco-de-dados-e-segurança).

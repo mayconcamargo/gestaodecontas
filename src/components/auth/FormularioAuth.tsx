@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import { CampoSenha } from "./CampoSenha";
+import { ChecklistSenha } from "./ChecklistSenha";
+import { ConferenciaSenha } from "./ConferenciaSenha";
+import { validarSenha } from "@/lib/senha";
 
 const MENSAGENS: Record<string, string> = {
   "Invalid login credentials": "E-mail ou senha não conferem.",
@@ -16,13 +20,22 @@ export function FormularioAuth({ modo }: { modo: "entrar" | "criar" }) {
   const supabase = criarClienteNavegador();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [confirmarSenha, setConfirmarSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    setCarregando(true); setErro(null); setAviso(null);
+    setErro(null); setAviso(null);
+
+    if (modo === "criar") {
+      const problema = validarSenha(senha);
+      if (problema) { setErro("Sua senha ainda não atende a todos os requisitos abaixo."); return; }
+      if (senha !== confirmarSenha) { return; }
+    }
+
+    setCarregando(true);
 
     const { data, error } =
       modo === "entrar"
@@ -61,11 +74,39 @@ export function FormularioAuth({ modo }: { modo: "entrar" | "criar" }) {
       </div>
 
       <div>
-        <label className="label" htmlFor="senha">Senha</label>
-        <input id="senha" type="password" required minLength={6} className="campo"
+        <CampoSenha
+          id="senha"
+          label="Senha"
+          value={senha}
+          onChange={setSenha}
+          required
           autoComplete={modo === "entrar" ? "current-password" : "new-password"}
-          value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="mínimo 6 caracteres" />
+          placeholder={modo === "criar" ? "crie uma senha" : "sua senha"}
+        />
+        {modo === "criar" && <ChecklistSenha senha={senha} />}
+        {modo === "entrar" && (
+          <p className="text-right mt-1.5">
+            <Link href="/esqueci-senha" className="text-xs text-fraco underline underline-offset-4 hover:text-tinta">
+              Esqueci minha senha
+            </Link>
+          </p>
+        )}
       </div>
+
+      {modo === "criar" && (
+        <div>
+          <CampoSenha
+            id="confirmar-senha"
+            label="Confirmar senha"
+            value={confirmarSenha}
+            onChange={setConfirmarSenha}
+            required
+            autoComplete="new-password"
+            placeholder="repita a senha"
+          />
+          <ConferenciaSenha senha={senha} confirmarSenha={confirmarSenha} />
+        </div>
+      )}
 
       {erro && <p className="text-sm text-alerta">{erro}</p>}
       {aviso && <p className="text-sm text-prioridade">{aviso}</p>}

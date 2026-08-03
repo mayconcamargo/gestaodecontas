@@ -2,7 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const ROTAS_AUTH = ["/entrar", "/criar-conta"];
-const PUBLICAS = [...ROTAS_AUTH, "/auth"];
+// "/esqueci-senha" é pública mas fica de fora de ROTAS_AUTH: ao confirmar o código,
+// o usuário passa a ter uma sessão válida (recovery) e ainda precisa ver a etapa
+// de nova senha antes de ser redirecionado para o dashboard.
+const PUBLICAS = [...ROTAS_AUTH, "/auth", "/esqueci-senha"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

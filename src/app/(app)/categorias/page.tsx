@@ -1,6 +1,6 @@
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { BotaoExcluirCategoria } from "@/components/categorias/BotaoExcluirCategoria";
-import { criarCategoria } from "./acoes";
+import { FormNovaCategoria } from "@/components/categorias/FormNovaCategoria";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { BUCKETS, ROTULO_BUCKET, COR_BUCKET, type Categoria } from "@/lib/types";
 
@@ -14,23 +14,7 @@ export default async function Categorias() {
       <Cabecalho titulo="Categorias"
         descricao="Toda categoria pertence a um dos três grupos do método." />
 
-      <form action={criarCategoria} className="card grid gap-3 md:grid-cols-[1fr_240px_80px_auto] md:items-end">
-        <div>
-          <label className="label" htmlFor="nome">Nome</label>
-          <input id="nome" name="nome" required className="campo" placeholder="Ex.: Farmácia" />
-        </div>
-        <div>
-          <label className="label" htmlFor="bucket">Grupo</label>
-          <select id="bucket" name="bucket" className="campo" defaultValue="necessidade">
-            {BUCKETS.map((b) => <option key={b} value={b}>{ROTULO_BUCKET[b]}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="cor">Cor</label>
-          <input id="cor" name="cor" type="color" defaultValue="#1F6FEB" className="campo p-1 cursor-pointer" />
-        </div>
-        <button className="btn">Adicionar categoria</button>
-      </form>
+      <FormNovaCategoria />
 
       <div className="grid md:grid-cols-3 gap-4">
         {BUCKETS.map((b) => (

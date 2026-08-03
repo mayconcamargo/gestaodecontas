@@ -1,5 +1,13 @@
 -- ---------- Tabelas ----------
 
+-- Espelha os cadastros feitos em auth.users dentro do schema public, só para
+-- ficar visível no Table Editor (auth.users é um schema interno do Supabase).
+create table if not exists public.perfis (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  email      text not null,
+  criado_em  timestamptz not null default now()
+);
+
 create table if not exists public.configuracoes (
   user_id           uuid primary key references auth.users(id) on delete cascade,
   pct_necessidades  numeric(5,2) not null default 50,
@@ -78,11 +86,22 @@ begin
   end loop;
 end $$;
 
+-- perfis é a exceção: qualquer pessoa logada pode ver a lista inteira de
+-- cadastros (é justamente pra isso que a tabela existe), mas ninguém edita
+-- direto por aqui — só o gatilho (security definer) escreve nela.
+alter table public.perfis enable row level security;
+
+drop policy if exists "leitura_geral" on public.perfis;
+create policy "leitura_geral" on public.perfis
+  for select to authenticated using (true);
+
 -- ---------- Conta nova já nasce com config e categorias ----------
 
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
+  insert into public.perfis (user_id, email) values (new.id, new.email) on conflict do nothing;
+
   insert into public.configuracoes (user_id) values (new.id) on conflict do nothing;
 
   insert into public.categorias (user_id, nome, bucket, cor) values
@@ -110,3 +129,8 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- backfill: contas criadas antes de "perfis" existir também aparecem na tabela
+insert into public.perfis (user_id, email, criado_em)
+  select id, email, created_at from auth.users
+  on conflict (user_id) do nothing;
