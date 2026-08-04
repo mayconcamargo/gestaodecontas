@@ -9,6 +9,7 @@ export function FormNovaCategoria() {
   const [bucket, setBucket] = useState("necessidade");
   const [cor, setCor] = useState("#1F6FEB");
   const [tentouSalvar, setTentouSalvar] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
 
   const semNome = tentouSalvar && !nome.trim();
@@ -17,6 +18,7 @@ export function FormNovaCategoria() {
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setTentouSalvar(true);
+    setErro(null);
     if (!nome.trim() || !bucket) return;
 
     const formData = new FormData();
@@ -25,7 +27,8 @@ export function FormNovaCategoria() {
     formData.set("cor", cor);
 
     iniciar(async () => {
-      await criarCategoria(formData);
+      const r = await criarCategoria(formData);
+      if (r?.erro) { setErro(r.erro); return; }
       setNome("");
       setTentouSalvar(false);
     });
@@ -55,6 +58,8 @@ export function FormNovaCategoria() {
       <button className="btn" disabled={salvando}>
         {salvando ? "Adicionando..." : "Adicionar categoria"}
       </button>
+
+      {erro && <p className="md:col-span-4 text-sm text-alerta">{erro}</p>}
     </form>
   );
 }

@@ -19,6 +19,9 @@
 /blob-report/
 /playwright/.cache/
 
+# vídeo de demonstração gerado por scripts/gravar-video-e2e.mjs (arquivo grande, não versionar)
+/videos/
+
 # next.js
 /.next/
 /out/

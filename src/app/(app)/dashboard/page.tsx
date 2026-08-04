@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Lock } from "lucide-react";
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { Trilho } from "@/components/dashboard/Trilho";
 import { CardsBuckets } from "@/components/dashboard/CardsBuckets";
@@ -5,6 +7,7 @@ import { Diagnostico } from "@/components/dashboard/Diagnostico";
 import { EvolucaoMensal, PizzaCategorias } from "@/components/dashboard/Graficos";
 import { carregarMes, serieMeses } from "@/lib/dados";
 import { calcularResumo, gerarDiagnostico } from "@/lib/calculos";
+import { obterAssinatura, LIMITES_ATIVOS } from "@/lib/planos";
 import { competenciaAtual, brl } from "@/lib/format";
 
 export default async function Dashboard({
@@ -12,8 +15,12 @@ export default async function Dashboard({
 }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes = competenciaAtual() } = await searchParams;
 
-  const { lancamentos, renda, config } = await carregarMes(mes);
-  const serie = await serieMeses(mes);
+  const [{ lancamentos, renda, config }, assinatura] = await Promise.all([
+    carregarMes(mes),
+    obterAssinatura(),
+  ]);
+  const graficosBloqueados = LIMITES_ATIVOS && assinatura.plano !== "pro";
+  const serie = graficosBloqueados ? [] : await serieMeses(mes);
 
   const resumo = calcularResumo(lancamentos, renda, config);
   const alertas = gerarDiagnostico(resumo, lancamentos);
@@ -37,10 +44,20 @@ export default async function Dashboard({
       />
       <Trilho resumo={resumo} />
       <CardsBuckets resumo={resumo} />
-      <div className="grid lg:grid-cols-2 gap-4">
-        <EvolucaoMensal dados={serie} />
-        <PizzaCategorias dados={fatias} />
-      </div>
+      {graficosBloqueados ? (
+        <section className="card flex flex-col items-center justify-center text-center gap-2 py-12">
+          <Lock size={18} className="text-fraco" />
+          <p className="text-sm">
+            <span className="font-medium">Evolução mensal e por categoria</span> é um recurso do plano Pro vitalício.
+          </p>
+          <Link href="/configuracoes" className="btn-pro mt-2">Garantir o Pro vitalício</Link>
+        </section>
+      ) : (
+        <div className="grid lg:grid-cols-2 gap-4">
+          <EvolucaoMensal dados={serie} />
+          <PizzaCategorias dados={fatias} />
+        </div>
+      )}
       <Diagnostico alertas={alertas} />
     </div>
   );

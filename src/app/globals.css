@@ -42,6 +42,16 @@
   }
   .btn-claro { @apply bg-white text-tinta border border-linha hover:bg-papel; }
   .btn-fantasma { @apply bg-transparent text-fraco hover:text-alerta h-9 px-2; }
+
+  /* CTA do plano Pro: gradiente com as duas cores que já marcam o método
+     (necessidade → prioridade), em formato pílula pra destacar do resto dos
+     botões, sempre sólidos e retos. */
+  .btn-pro {
+    @apply inline-flex items-center justify-center gap-2 h-12 px-6 rounded-full
+           text-white text-sm font-semibold shadow-sm transition
+           hover:shadow-md hover:brightness-105 disabled:opacity-50 disabled:hover:brightness-100;
+    background: linear-gradient(90deg, var(--color-necessidade), var(--color-prioridade));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

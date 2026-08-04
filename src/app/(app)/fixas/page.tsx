@@ -1,9 +1,11 @@
-import { Trash2, Repeat } from "lucide-react";
+import { Repeat } from "lucide-react";
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { FormNovaFixa } from "@/components/fixas/FormNovaFixa";
-import { excluirFixa, alternarFixa, gerarFixasDoMes } from "./acoes";
+import { LinhaFixa } from "@/components/fixas/LinhaFixa";
+import { gerarFixasDoMes } from "./acoes";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { COR_BUCKET, type Categoria, type DespesaFixa } from "@/lib/types";
+import { obterAssinatura, LIMITES_ATIVOS } from "@/lib/planos";
+import { type Categoria, type DespesaFixa } from "@/lib/types";
 import { brl, competenciaAtual, nomeMes } from "@/lib/format";
 
 export default async function Fixas({
@@ -12,14 +14,16 @@ export default async function Fixas({
   const { mes = competenciaAtual() } = await searchParams;
   const supabase = await criarClienteServidor();
 
-  const [{ data: fixasData }, { data: catsData }] = await Promise.all([
+  const [{ data: fixasData }, { data: catsData }, assinatura] = await Promise.all([
     supabase.from("despesas_fixas")
       .select("*, categorias(id, nome, bucket, cor)").order("dia_vencimento"),
     supabase.from("categorias").select("*").order("nome"),
+    obterAssinatura(),
   ]);
 
   const fixas = (fixasData ?? []) as DespesaFixa[];
   const categorias = (catsData ?? []) as Categoria[];
+  const bloquearPadrao = LIMITES_ATIVOS && assinatura.plano !== "pro";
   const totalAtivo = fixas.filter((f) => f.ativo).reduce((s, f) => s + Number(f.valor), 0);
 
   return (
@@ -39,7 +43,7 @@ export default async function Fixas({
         </p>
       )}
 
-      <FormNovaFixa categorias={categorias} />
+      <FormNovaFixa categorias={categorias} bloquearPadrao={bloquearPadrao} />
 
       <section className="card">
         {fixas.length === 0 ? (
@@ -49,30 +53,7 @@ export default async function Fixas({
         ) : (
           <ul className="divide-y divide-linha">
             {fixas.map((f) => (
-              <li key={f.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="size-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: f.categorias ? COR_BUCKET[f.categorias.bucket] : "#DDE3EC" }} />
-                <div className="flex-1 min-w-40">
-                  <p className={`text-sm ${f.ativo ? "" : "line-through text-fraco"}`}>{f.descricao}</p>
-                  <p className="text-xs text-fraco">
-                    Dia {f.dia_vencimento} · {f.categorias?.nome}
-                  </p>
-                </div>
-                <span className="num text-sm">{brl(Number(f.valor))}</span>
-
-                <form action={alternarFixa}>
-                  <input type="hidden" name="id" value={f.id} />
-                  <input type="hidden" name="ativo" value={String(!f.ativo)} />
-                  <button className="btn btn-claro h-9 text-xs">{f.ativo ? "Pausar" : "Reativar"}</button>
-                </form>
-
-                <form action={excluirFixa}>
-                  <input type="hidden" name="id" value={f.id} />
-                  <button className="btn btn-fantasma" aria-label={`Excluir ${f.descricao}`}>
-                    <Trash2 size={15} />
-                  </button>
-                </form>
-              </li>
+              <LinhaFixa key={f.id} fixa={f} categorias={categorias} bloquearPadrao={bloquearPadrao} />
             ))}
           </ul>
         )}

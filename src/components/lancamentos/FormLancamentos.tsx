@@ -15,7 +15,7 @@ const linhaVazia = (base?: Linha): Linha => ({
   categoria_id: base?.categoria_id ?? "",
 });
 
-export function FormLancamentos({ categorias }: { categorias: Categoria[] }) {
+export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Categoria[]; bloquearPadrao: boolean }) {
   const [linhas, setLinhas] = useState<Linha[]>([linhaVazia()]);
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [tentouSalvar, setTentouSalvar] = useState(false);
@@ -95,7 +95,9 @@ export function FormLancamentos({ categorias }: { categorias: Categoria[] }) {
                 {BUCKETS.map((b) => (
                   <optgroup key={b} label={ROTULO_BUCKET[b]}>
                     {categorias.filter((c) => c.bucket === b).map((c) => (
-                      <option key={c.id} value={c.id}>{c.nome}</option>
+                      <option key={c.id} value={c.id} disabled={bloquearPadrao && c.padrao}>
+                        {c.nome}{bloquearPadrao && c.padrao ? " 🔒 Pro" : ""}
+                      </option>
                     ))}
                   </optgroup>
                 ))}

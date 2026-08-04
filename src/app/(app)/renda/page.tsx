@@ -1,15 +1,18 @@
-import { Trash2 } from "lucide-react";
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { FormNovaReceita } from "@/components/renda/FormNovaReceita";
-import { excluirReceita } from "./acoes";
+import { LinhaReceita } from "@/components/renda/LinhaReceita";
 import { carregarMes } from "@/lib/dados";
+import { obterAssinatura, LIMITE_GRATIS, LIMITES_ATIVOS } from "@/lib/planos";
 import { brl, competenciaAtual, nomeMes } from "@/lib/format";
 
 export default async function Renda({
   searchParams,
 }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes = competenciaAtual() } = await searchParams;
-  const { receitas, renda, config } = await carregarMes(mes);
+  const [{ receitas, renda, config }, assinatura] = await Promise.all([
+    carregarMes(mes),
+    obterAssinatura(),
+  ]);
 
   const metas = [
     ["Necessidades", (renda * config.pct_necessidades) / 100],
@@ -17,10 +20,14 @@ export default async function Renda({
     ["Prioridades", (renda * config.pct_prioridades) / 100],
   ] as const;
 
+  const limite = !LIMITES_ATIVOS || assinatura.plano === "pro"
+    ? null
+    : `${receitas.length}/${LIMITE_GRATIS.rendasPorMes} fonte de renda no plano grátis`;
+
   return (
     <div className="space-y-6">
       <Cabecalho titulo="Renda"
-        descricao={`${brl(renda)} disponíveis em ${nomeMes(mes)}`} mes={mes} />
+        descricao={`${brl(renda)} disponíveis em ${nomeMes(mes)}${limite ? ` · ${limite}` : ""}`} mes={mes} />
 
       <FormNovaReceita mes={mes} />
 
@@ -32,19 +39,7 @@ export default async function Renda({
           ) : (
             <ul className="divide-y divide-linha">
               {receitas.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 py-2.5">
-                  <div className="flex-1">
-                    <p className="text-sm">{r.descricao}</p>
-                    <p className="text-xs text-fraco">{r.recorrente ? "Todo mês" : "Só neste mês"}</p>
-                  </div>
-                  <span className="num text-sm">{brl(Number(r.valor))}</span>
-                  <form action={excluirReceita}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <button className="btn btn-fantasma" aria-label={`Excluir ${r.descricao}`}>
-                      <Trash2 size={15} />
-                    </button>
-                  </form>
-                </li>
+                <LinhaReceita key={r.id} receita={r} />
               ))}
             </ul>
           )}

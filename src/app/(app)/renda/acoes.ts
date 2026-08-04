@@ -3,25 +3,55 @@
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { parseValor } from "@/lib/format";
+import { podeCriarReceita } from "@/lib/planos";
 
 export async function criarReceita(formData: FormData) {
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
+  if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
 
   const valor = parseValor(String(formData.get("valor")));
-  if (!(valor >= 0)) return;
+  if (!(valor >= 0)) return { erro: "Valor inválido." };
 
-  await supabase.from("receitas").insert({
+  const mes = String(formData.get("mes"));
+  const permitido = await podeCriarReceita(mes);
+  if (!permitido.ok) return { erro: permitido.mensagem };
+
+  const { error } = await supabase.from("receitas").insert({
     user_id: user.id,
     descricao: String(formData.get("descricao")).trim(),
     valor,
-    competencia: `${String(formData.get("mes"))}-01`,
+    competencia: `${mes}-01`,
     recorrente: formData.get("recorrente") === "on",
   });
+  if (error) return { erro: "Não foi possível criar a renda." };
 
   revalidatePath("/renda");
   revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function editarReceita(id: string, dados: { descricao: string; valor: number; recorrente: boolean }) {
+  const supabase = await criarClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
+
+  if (!dados.descricao.trim() || !(dados.valor >= 0)) {
+    return { erro: "Preencha descrição e valor." };
+  }
+
+  const { error } = await supabase.from("receitas")
+    .update({
+      descricao: dados.descricao.trim(),
+      valor: dados.valor,
+      recorrente: dados.recorrente,
+    })
+    .eq("id", id);
+  if (error) return { erro: "Não foi possível salvar as alterações." };
+
+  revalidatePath("/renda");
+  revalidatePath("/dashboard");
+  return { ok: true };
 }
 
 export async function excluirReceita(formData: FormData) {

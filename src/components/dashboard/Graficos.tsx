@@ -10,6 +10,14 @@ import { brl } from "@/lib/format";
 type Ponto = { rotulo: string; necessidade: number; desejo: number; prioridade: number };
 type Fatia = { nome: string; valor: number; cor: string };
 
+function formatarEixoValor(v: number) {
+  if (!v) return "R$ 0";
+  if (Math.abs(v) >= 1000) {
+    return `R$ ${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k`;
+  }
+  return brl(v);
+}
+
 export function EvolucaoMensal({ dados }: { dados: Ponto[] }) {
   return (
     <section className="card">
@@ -17,11 +25,11 @@ export function EvolucaoMensal({ dados }: { dados: Ponto[] }) {
       <h2 className="text-xl mb-4">Evolução por grupo</h2>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={dados} margin={{ left: -18, right: 4 }}>
+          <BarChart data={dados} margin={{ left: 0, right: 4 }}>
             <XAxis dataKey="rotulo" tickLine={false} axisLine={false}
               tick={{ fontSize: 12, fill: "#5A6B7F" }} />
-            <YAxis tickFormatter={(v) => `${v / 1000}k`} tickLine={false} axisLine={false}
-              tick={{ fontSize: 11, fill: "#5A6B7F" }} />
+            <YAxis tickFormatter={formatarEixoValor} tickLine={false} axisLine={false}
+              width={64} tick={{ fontSize: 11, fill: "#5A6B7F" }} />
             <Tooltip formatter={(v) => brl(Number(v))} cursor={{ fill: "#EEF1F5" }}
               contentStyle={{ borderRadius: 12, border: "1px solid #DDE3EC", fontSize: 13 }} />
             <Bar dataKey="necessidade" name="Necessidades" stackId="a" fill={COR_BUCKET.necessidade} />

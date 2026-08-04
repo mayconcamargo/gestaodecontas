@@ -5,6 +5,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 1,
   retries: 1,
+  // Nunca apagar resultados/vídeos de execuções anteriores automaticamente.
+  preserveOutput: "always",
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:3000",

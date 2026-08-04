@@ -8,6 +8,7 @@ export function FormNovaReceita({ mes }: { mes: string }) {
   const [valor, setValor] = useState("");
   const [recorrente, setRecorrente] = useState(true);
   const [tentouSalvar, setTentouSalvar] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
 
   const semDescricao = tentouSalvar && !descricao.trim();
@@ -16,6 +17,7 @@ export function FormNovaReceita({ mes }: { mes: string }) {
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setTentouSalvar(true);
+    setErro(null);
     if (!descricao.trim() || !valor.trim()) return;
 
     const formData = new FormData();
@@ -25,7 +27,8 @@ export function FormNovaReceita({ mes }: { mes: string }) {
     if (recorrente) formData.set("recorrente", "on");
 
     iniciar(async () => {
-      await criarReceita(formData);
+      const r = await criarReceita(formData);
+      if (r?.erro) { setErro(r.erro); return; }
       setDescricao("");
       setValor("");
       setTentouSalvar(false);
@@ -54,6 +57,7 @@ export function FormNovaReceita({ mes }: { mes: string }) {
       <button className="btn" disabled={salvando}>
         {salvando ? "Adicionando..." : "Adicionar renda"}
       </button>
+      {erro && <p className="md:col-span-4 text-sm text-alerta">{erro}</p>}
     </form>
   );
 }

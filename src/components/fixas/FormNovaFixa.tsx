@@ -4,12 +4,13 @@ import { useState, useTransition } from "react";
 import { criarFixa } from "@/app/(app)/fixas/acoes";
 import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
 
-export function FormNovaFixa({ categorias }: { categorias: Categoria[] }) {
+export function FormNovaFixa({ categorias, bloquearPadrao }: { categorias: Categoria[]; bloquearPadrao: boolean }) {
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
   const [dia, setDia] = useState("10");
   const [categoriaId, setCategoriaId] = useState("");
   const [tentouSalvar, setTentouSalvar] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
 
   const semDescricao = tentouSalvar && !descricao.trim();
@@ -19,6 +20,7 @@ export function FormNovaFixa({ categorias }: { categorias: Categoria[] }) {
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setTentouSalvar(true);
+    setErro(null);
     if (!descricao.trim() || !valor.trim() || !categoriaId) return;
 
     const formData = new FormData();
@@ -28,7 +30,8 @@ export function FormNovaFixa({ categorias }: { categorias: Categoria[] }) {
     formData.set("categoria_id", categoriaId);
 
     iniciar(async () => {
-      await criarFixa(formData);
+      const r = await criarFixa(formData);
+      if (r?.erro) { setErro(r.erro); return; }
       setDescricao("");
       setValor("");
       setTentouSalvar(false);
@@ -62,7 +65,9 @@ export function FormNovaFixa({ categorias }: { categorias: Categoria[] }) {
           {BUCKETS.map((b) => (
             <optgroup key={b} label={ROTULO_BUCKET[b]}>
               {categorias.filter((c) => c.bucket === b).map((c) => (
-                <option key={c.id} value={c.id}>{c.nome}</option>
+                <option key={c.id} value={c.id} disabled={bloquearPadrao && c.padrao}>
+                  {c.nome}{bloquearPadrao && c.padrao ? " 🔒 Pro" : ""}
+                </option>
               ))}
             </optgroup>
           ))}
@@ -72,6 +77,7 @@ export function FormNovaFixa({ categorias }: { categorias: Categoria[] }) {
       <button className="btn" disabled={categorias.length === 0 || salvando}>
         {salvando ? "Adicionando..." : "Adicionar conta fixa"}
       </button>
+      {erro && <p className="md:col-span-5 text-sm text-alerta">{erro}</p>}
     </form>
   );
 }

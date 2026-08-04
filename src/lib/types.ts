@@ -1,6 +1,13 @@
 export type Bucket = "necessidade" | "desejo" | "prioridade";
 
-export type Categoria = { id: string; nome: string; bucket: Bucket; cor: string };
+export type Categoria = { id: string; nome: string; bucket: Bucket; cor: string; padrao?: boolean };
+
+export type Plano = "gratis" | "pro";
+
+export type Assinatura = {
+  plano: Plano;
+  status: "ativa" | "pendente" | "cancelada" | "atrasada";
+};
 
 export type Receita = {
   id: string; descricao: string; valor: number;

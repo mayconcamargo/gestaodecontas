@@ -1,10 +1,12 @@
+import Image from "next/image";
+
 export function Moldura({ titulo, subtitulo, children }: {
   titulo: string; subtitulo: string; children: React.ReactNode;
 }) {
   return (
     <main className="min-h-screen grid lg:grid-cols-2">
       <section className="hidden lg:flex flex-col justify-between bg-tinta text-white p-12">
-        <p className="rotulo text-white/60">CamFinx</p>
+        <Image src="/logo-camfinx.png" alt="CamFinx" width={80} height={80} className="rounded-full" priority />
         <div className="space-y-8">
           <h1 className="text-5xl leading-[1.05] font-display">
             Seu salário<br />já tem dono.<br />

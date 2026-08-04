@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -24,7 +25,7 @@ export function BarraLateral({ email }: { email: string }) {
   return (
     <aside className="lg:h-screen lg:sticky lg:top-0 bg-tinta text-white flex lg:flex-col gap-1 p-3 lg:p-5 overflow-x-auto">
       <Link href="/dashboard" className="hidden lg:block mb-6">
-        <span className="block font-display text-2xl leading-none">CamFinx</span>
+        <Image src="/logo-camfinx.png" alt="CamFinx" width={44} height={44} className="rounded-full" />
       </Link>
 
       <nav className="flex lg:flex-col gap-1 flex-1">

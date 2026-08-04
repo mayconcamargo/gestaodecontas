@@ -20,7 +20,8 @@ Multiusuário desde o início: cada pessoa só enxerga os próprios dados (isola
 7. [Login com Google](#7-login-com-google)
 8. [Senha: regras, mostrar/ocultar e recuperação por código](#8-senha-regras-mostrarocultar-e-recuperação-por-código)
 9. [Publicar em produção (Vercel)](#9-publicar-em-produção-vercel)
-10. [Decisões e desvios do plano original](#10-decisões-e-desvios-do-plano-original)
+10. [Plano Pro e pagamentos (Mercado Pago)](#10-plano-pro-e-pagamentos-mercado-pago)
+11. [Decisões e desvios do plano original](#11-decisões-e-desvios-do-plano-original)
 
 ---
 
@@ -70,6 +71,13 @@ npx playwright install chromium
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-chave-publica
+
+   # opcionais em dev — só necessárias para testar o checkout do plano Pro
+   # (ver seção 10). Sem elas o app funciona normal, só o botão de upgrade
+   # mostra "Pagamento ainda não configurado neste ambiente."
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   MERCADOPAGO_ACCESS_TOKEN=TEST-xxxxxxxx (ou APP_USR-xxxxxxxx em produção)
+   SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key (Project Settings → API)
    ```
 3. Rode o conteúdo de `supabase/schema.sql` no **SQL Editor** do painel do Supabase (Run uma vez só — cria as tabelas, ativa o RLS e o gatilho que gera as categorias padrão para cada conta nova).
 4. Em **Authentication → Providers → Email**, deixe ativado. Para uso pessoal, desligue **Confirm email** (assim a conta já entra sem precisar confirmar o e-mail).
@@ -89,6 +97,7 @@ npx playwright install chromium
 | `npm run lint` | ESLint |
 | `npm run test:e2e` | Roda a suíte de testes end-to-end (Playwright) |
 | `npm run test:e2e:ui` | Mesma suíte, com a interface visual do Playwright para depurar |
+| `npm run test:e2e:video` | Percorre os mesmos cenários da suíte, mas grava tudo em **um único vídeo** (ver [seção 6](#6-testes-automatizados-e2e)) |
 
 ---
 
@@ -97,8 +106,10 @@ npx playwright install chromium
 ```
 financas/
 ├── playwright.config.ts        configuração dos testes e2e
+├── scripts/gravar-video-e2e.mjs  gera 1 vídeo único percorrendo os cenários da suíte
+├── videos/                     saída do script acima (gitignored, não versionado)
 ├── supabase/schema.sql         schema completo do banco (tabelas, RLS, gatilho)
-├── .env.local                  chaves do Supabase (não versionado)
+├── .env.local                  chaves do Supabase de dev/teste (não versionado)
 └── src/
     ├── proxy.ts                 renova sessão e protege rotas (equivalente ao antigo middleware.ts)
     ├── e2e/                      testes end-to-end (Playwright)
@@ -107,16 +118,19 @@ financas/
     │   ├── supabase/server.ts    cliente Supabase para Server Components/Actions
     │   ├── types.ts              tipos compartilhados (Categoria, Lancamento, Bucket...)
     │   ├── format.ts             formatação de moeda/data e o parser de valores em pt-BR
+    │   ├── senha.ts               regras de senha e mensagens do checklist
     │   ├── calculos.ts           motor do método: cálculo do resumo e do diagnóstico
     │   └── dados.ts              leitura do banco (agrega lançamentos, receitas, config do mês)
     ├── components/
-    │   ├── auth/                 telas de entrar/criar conta
+    │   ├── auth/                 telas de entrar/criar conta/esqueci senha, CampoSenha, ChecklistSenha, ConferenciaSenha
     │   ├── layout/                barra lateral, seletor de mês, cabeçalho
     │   ├── dashboard/             trilho, cards por grupo, diagnóstico, gráficos
     │   ├── lancamentos/           formulário em lote + tabela
-    │   └── categorias/            botão de excluir com tratamento de erro
+    │   ├── categorias/            formulário de nova categoria + botão de excluir
+    │   ├── fixas/                 formulário de nova conta fixa
+    │   └── renda/                 formulário de nova receita
     └── app/
-        ├── entrar/ criar-conta/ auth/callback/    autenticação (rotas públicas)
+        ├── entrar/ criar-conta/ esqueci-senha/ auth/callback/   autenticação (rotas públicas)
         └── (app)/                                  rotas internas (exigem login)
             ├── dashboard/ lancamentos/ categorias/ fixas/ renda/ configuracoes/
             ├── layout.tsx         monta a barra lateral e protege o grupo de rotas
@@ -148,6 +162,9 @@ A tela de Lançamentos abre com uma linha em branco; "Adicionar linha" repete a 
 ### Contas fixas → lançamentos
 Cada conta fixa (aluguel, internet...) é só um cadastro. O botão "Gerar contas do mês" cria os lançamentos do mês corrente marcados como *A pagar*; um índice único no banco (`despesa_fixa_id` + ano + mês) impede gerar a mesma conta duas vezes.
 
+### Edição de cadastros
+Renda, categorias, contas fixas e lançamentos têm um botão de lápis que troca a linha por um formulário inline (mesmo padrão nos quatro: `LinhaReceita`, `LinhaCategoria`, `LinhaFixa`, `LinhaLancamento`) — sem navegar para outra página nem abrir modal. "Salvar" chama a respectiva `editarX` (`"use server"`) e revalida a página; "Cancelar" descarta e volta ao valor original. As mesmas regras de categoria do plano grátis (seção 10) valem também na edição.
+
 ### Parser de valores em português (`parseValor`, em `lib/format.ts`)
 Todo campo de valor aceita o formato brasileiro. Regra: se o texto tem vírgula, ela é o separador decimal e os pontos são de milhar (`"1.500,00"` → `1500`); sem vírgula, o ponto (se houver) é tratado como decimal.
 
@@ -175,10 +192,11 @@ Ficam em `src/e2e/`, escritos com Playwright:
 |---|---|
 | `fixtures.ts` | Helper que cria uma conta nova (e-mail aleatório) e já entra logado — usado pelos outros testes |
 | `auth.spec.ts` | Cadastro cria conta e já entra direto (sem confirmação de e-mail), categorias padrão aparecem, logout bloqueia rotas internas, senha errada mostra mensagem amigável |
-| `lancamentos.spec.ts` | O parser de valores aceita formato brasileiro com milhar (`1.500,00`), lançamento em lote soma o total corretamente |
-| `fixas.spec.ts` | Seleção de categoria funciona e salva a conta fixa; gerar contas do mês não duplica ao rodar duas vezes |
+| `categorias.spec.ts` | Nome e Grupo são obrigatórios (destaque em vermelho ao tentar salvar vazio); cadastra categoria nova no grupo escolhido |
+| `lancamentos.spec.ts` | Descrição, Valor e Categoria são obrigatórios; o parser de valores aceita formato brasileiro com milhar (`1.500,00`); lançamento em lote soma o total corretamente; mesma validação obrigatória em Renda |
+| `fixas.spec.ts` | Descrição, Valor e Categoria são obrigatórios; seleção de categoria funciona e salva a conta fixa; gerar contas do mês não duplica ao rodar duas vezes |
 | `responsivo.spec.ts` | Nenhuma página gera scroll horizontal do celular (375px) a um monitor 4K (3840px); em telas largas o conteúdo fica centralizado, não colado à esquerda |
-| `senha.spec.ts` | Cada regra de senha (maiúscula, número, tamanho mínimo) barra o cadastro com a mensagem certa; confirmar senha diferente é recusado; o botão de mostrar/ocultar alterna o `type` do campo |
+| `senha.spec.ts` | Cada regra de senha (tamanho, maiúscula, minúscula, símbolo, número) barra o cadastro com a mensagem certa; confirmar senha diferente é recusado; checklist ao vivo marca os requisitos conforme digita; botão de mostrar/ocultar alterna o `type` do campo |
 | `esqueci-senha.spec.ts` | Navegação entre as três etapas do fluxo de recuperação; código inválido mostra erro e não avança para a troca de senha (o envio real do e-mail/código não é verificável em teste automatizado) |
 
 Rodar:
@@ -186,11 +204,26 @@ Rodar:
 ```bash
 npm run test:e2e        # roda tudo em modo headless
 npm run test:e2e:ui     # abre a interface do Playwright para depurar teste a teste
+npm run test:e2e:video  # grava 1 vídeo único com todos os cenários (ver abaixo)
 ```
 
-Cada teste sobe uma conta de e-mail única (`e2e.<nome-do-teste>.<timestamp>@example.com`) direto no Supabase configurado no `.env.local` — não há mock. Por isso os testes precisam de um projeto Supabase real e configurado (e com **Confirm email** desligado, senão o login não acontece na hora).
+Cada teste sobe uma conta de e-mail única (`e2e.<nome-do-teste>.<timestamp>@example.com`) direto no Supabase configurado no `.env.local` — não há mock. Por isso os testes precisam de um projeto Supabase real e configurado (e com **Confirm email** desligado, senão o login não acontece na hora). **Use sempre um projeto Supabase dedicado a dev/teste, nunca o de produção** — cada rodada completa cria ~15 contas reais, e rodar isso contra produção esbarra no limite de cadastros/e-mails por hora do Supabase (foi exatamente o que causou instabilidade intermitente até percebermos e separarmos os dois projetos).
 
-O `playwright.config.ts` já sobe o `npm run dev` automaticamente se ele não estiver rodando (`reuseExistingServer: true` usa um servidor já ativo, se houver).
+`playwright.config.ts`:
+- `webServer` sobe `npm run start` (build de produção) automaticamente antes dos testes — mais rápido e estável que `npm run dev`, que recompila rotas sob demanda e pode causar timeouts aleatórios em navegações.
+- `preserveOutput: "always"` garante que `test-results/` (vídeos, traces) de execuções anteriores não sejam apagados a cada nova rodada.
+- `retries: 1` reexecuta automaticamente um teste que falhar uma vez antes de reportar erro — cobre falhas transitórias (rede, e-mail) sem intervenção manual.
+
+### Vídeo único de demonstração (`scripts/gravar-video-e2e.mjs`)
+
+Diferente do `test:e2e` (que grava um `.webm` por teste, isolado), esse script abre **um único navegador e uma única gravação** e percorre manualmente os mesmos cenários da suíte em sequência — cadastro com regras de senha ao vivo, categorias, renda, contas fixas, lançamentos (avulso e em lote), dashboard, responsividade em 5 tamanhos de tela, logout, login com erro e o fluxo de recuperação de senha. Não substitui os testes automatizados (`src/e2e/*.spec.ts` continuam sendo a fonte de verdade sobre o que está funcionando) — é só para gerar material de demonstração.
+
+```bash
+npm run build && npm run start   # em um terminal, deixe rodando
+npm run test:e2e:video           # em outro terminal
+```
+
+Cada execução salva um arquivo novo em `videos/demo-e2e-<timestamp>.webm` **sem apagar os anteriores** (pasta gitignored, arquivos grandes demais para versionar).
 
 ---
 
@@ -207,13 +240,19 @@ O botão está **comentado** em `src/components/auth/FormularioAuth.tsx` (não f
 ## 8. Senha: regras, mostrar/ocultar e recuperação por código
 
 ### Regras de senha
-Aplicadas no cadastro (`FormularioAuth.tsx`) e na troca de senha pelo fluxo de recuperação, via `validarSenha` em `src/lib/senha.ts`: mínimo de 6 caracteres, pelo menos 1 letra maiúscula, 1 minúscula e 1 número. A validação é só no cliente (o Supabase Auth em si só exige 6+ caracteres) — a mensagem de erro aponta a primeira regra que falhar.
+Aplicadas no cadastro (`FormularioAuth.tsx`) e na troca de senha pelo fluxo de recuperação (`FormularioEsqueciSenha.tsx`), via `REGRAS_SENHA`/`validarSenha` em `src/lib/senha.ts`: 8 a 70 caracteres, pelo menos 1 letra maiúscula, 1 minúscula, 1 símbolo e 1 número. `REGRAS_SENHA` é uma lista (não só uma mensagem) para alimentar o checklist ao vivo; `validarSenha` reaproveita essa mesma lista para validar no envio. A validação é só no cliente (o Supabase Auth em si só exige 6+ caracteres) — no envio, se alguma regra falhar, a mensagem genérica "Sua senha ainda não atende a todos os requisitos abaixo" aparece (sem repetir o texto do checklist, que já mostra qual regra específica falta).
+
+### Checklist ao vivo (`ChecklistSenha.tsx`) e conferência de senha (`ConferenciaSenha.tsx`)
+Conforme a pessoa digita, cada regra de `REGRAS_SENHA` ganha um ícone verde (atendida) ou cinza (pendente) — sem esperar o envio do formulário. Da mesma forma, o campo "Confirmar senha" mostra ao vivo "As senhas são iguais" ou "As senhas devem ser iguais" assim que a pessoa começa a digitar a confirmação, sem duplicar essa mensagem como erro no envio.
 
 ### Mostrar/ocultar senha
 `src/components/auth/CampoSenha.tsx` é um input de senha reutilizável com o botão de olho (ícones `Eye`/`EyeOff` do lucide-react) que alterna o `type` entre `password` e `text`. Usado em todos os campos de senha do app (entrar, criar conta, confirmar senha, recuperação).
 
 ### Confirmar senha no cadastro
 A tela de criar conta pede a senha duas vezes; o envio só segue adiante se as duas baterem e passarem em `validarSenha`.
+
+### Campos obrigatórios com destaque visual
+O mesmo padrão se repete em Lançamentos, Categorias, Contas fixas e Renda: campos obrigatórios têm `*` no rótulo e, se o envio for tentado sem preenchê-los, ganham borda vermelha (`border-alerta`) e um texto "Campo obrigatório." — sem empurrar os demais campos da linha (a mensagem é posicionada em `absolute` para não alterar a altura/alinhamento do formulário).
 
 ### "Esqueci minha senha" (código por e-mail)
 Fluxo em três etapas na rota `/esqueci-senha` (`FormularioEsqueciSenha.tsx`), pública mas fora da lista de rotas que redirecionam quem já está logado (ver comentário em `src/proxy.ts`):
@@ -249,17 +288,59 @@ Já publicado em **https://gestaodecontas.vercel.app**, a partir do repositório
    ```
    Se o `git push` falhar com `Permission denied (publickey)`, gere uma chave (`ssh-keygen -t ed25519 -C "seu@email.com"`) e cadastre a pública em **github.com/settings/ssh/new**.
 2. Importe o repositório em [vercel.com](https://vercel.com) (**Add New → Project**).
-3. Em **Settings → Environment Variables**, adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (os mesmos valores do `.env.local`). Se adicionar depois do primeiro deploy, é preciso rodar um **Redeploy** — variáveis `NEXT_PUBLIC_*` são embutidas no código no momento do build, não lidas em tempo de execução.
+3. Em **Settings → Environment Variables**, adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` do projeto Supabase **de produção** (diferente do de dev/teste — ver aviso na seção 2) e, para o plano Pro funcionar (seção 10), também `NEXT_PUBLIC_SITE_URL` (`https://sua-url.vercel.app`), `MERCADOPAGO_ACCESS_TOKEN` (credencial `APP_USR-`, de produção) e `SUPABASE_SERVICE_ROLE_KEY` (do mesmo projeto Supabase de produção). Se adicionar depois do primeiro deploy, é preciso rodar um **Redeploy** — variáveis `NEXT_PUBLIC_*` são embutidas no código no momento do build, não lidas em tempo de execução.
 4. Depois do deploy, volte ao Supabase em **Authentication → URL Configuration** e defina a URL de produção em *Site URL*, e adicione `https://sua-url.vercel.app/**` em *Redirect URLs* — sem isso o login quebra em produção.
 
 ### Problemas reais encontrados ao publicar (e como resolver)
 
 - **Site inteiro redirecionando para um login da Vercel** (`vercel.com/sso-api?...`): o projeto estava com **Deployment Protection** ativo (Settings → Deployment Protection → Vercel Authentication). Para um app pessoal público, desligue o toggle "Require Log In" e salve.
 - **Toda rota retornando `404 NOT_FOUND` da própria Vercel** (não é o 404 do Next.js — o build até terminava "Ready" sem erro nenhum): o **Framework Preset** do projeto estava em **"Other"** em vez de **"Next.js"** (Settings → Build and Deployment → Framework Settings). Isso acontece quando o primeiro commit importado não tinha `package.json` na raiz (por exemplo, se o repositório no GitHub foi criado com a opção "inicializar com README" e só depois recebeu o código real) — a Vercel detecta o framework uma vez na importação e não refaz a detecção sozinha depois. Corrigir: trocar o preset para "Next.js", salvar e rodar **Redeploy**.
+- **Domínio de produção sumiu** (`gestaodecontas.vercel.app` passou a dar 404, e em Settings → Domains aparecia "No Production Domain"/"No domains have been added yet"): o domínio se desassociou do projeto em algum momento. Corrigir: **Settings → Domains → Add Existing**, digitar o domínio padrão (`<nome-do-projeto>.vercel.app`), deixar em "Connect to an environment: Production" e confirmar — ele volta a apontar para o deployment mais recente automaticamente.
 
 ---
 
-## 10. Decisões e desvios do plano original
+## 10. Plano Pro e pagamentos (Mercado Pago)
+
+O app é **freemium**: toda conta nasce no plano grátis, com um pagamento único e vitalício (não recorrente) pra remover os limites — sem mensalidade.
+
+> **Os limites do plano grátis só valem na produção real** (`LIMITES_ATIVOS` em `lib/planos.ts`, checando `process.env.VERCEL_ENV === "production"` — só a Vercel define essa variável, e só assim na produção). Em dev/local (`npm run dev` ou `npm run start`, mesmo com build de produção) tudo fica liberado, categorias padrão inclusive, pra não travar teste manual toda hora.
+
+### Limites do plano grátis
+
+| Recurso | Limite | Onde é checado |
+|---|---|---|
+| Lançamentos por mês | 10 | `podeLancarMais` em `lib/planos.ts`, chamado em `lancamentos/acoes.ts` e `fixas/acoes.ts` (geração automática) |
+| Categorias próprias | 2 | `podeCriarCategoria` em `lib/planos.ts`, chamado em `categorias/acoes.ts` |
+| As 15 categorias padrão do método | Bloqueadas — só usáveis no Pro | `podeUsarCategorias` em `lib/planos.ts`, chamado em `lancamentos/acoes.ts` e `fixas/acoes.ts` |
+| Fontes de renda por mês | 1 | `podeCriarReceita` em `lib/planos.ts`, chamado em `renda/acoes.ts` |
+| Gráfico "Evolução mensal e por categoria" (dashboard) | Bloqueado — só no Pro | checado direto em `dashboard/page.tsx` (`graficosBloqueados`), mostra um card com cadeado no lugar dos gráficos |
+
+As 15 categorias padrão continuam existindo na conta (seed do gatilho `handle_new_user`, marcadas `padrao = true`) e aparecem na página Categorias, mas ficam com um selo "Pro" e não podem ser escolhidas em lançamentos/contas fixas — só as categorias próprias (até 2) funcionam no grátis. Isso é enforced tanto na UI (`<option disabled>` nos selects) quanto no servidor (`podeUsarCategorias`, porque a UI sozinha não impede nada).
+
+Todo limite é checado **duas vezes**: no componente (desabilita a opção/mostra o aviso) e de novo dentro da server action (porque quem chama a action não precisa passar pela UI). A UI é só conveniência — quem garante a regra é o server action.
+
+### Preço
+
+`PRECO_PRO` (R$ 29,90 — oferta de lançamento) e `PRECO_TABELA_PRO` (R$ 99,90 — preço "de tabela", mostrado riscado) vivem em `lib/planos.ts`. Pagando uma vez, `assinaturas.plano` vira `'pro'` para sempre — não há renovação, cobrança recorrente nem data de expiração.
+
+### Como o pagamento funciona
+
+1. `src/app/(app)/configuracoes/pagamento.ts` (`criarCheckoutPro`, `"use server"`) cria uma **Preference** do Mercado Pago (Checkout Pro — pagamento único) via `mercadopago` (SDK oficial) e devolve a URL de checkout (`init_point`).
+2. O usuário paga no Mercado Pago e volta para `/configuracoes` (via `back_urls`).
+3. O Mercado Pago notifica `src/app/api/mercadopago/webhook/route.ts`, que busca o status real do pagamento na API (nunca confia no corpo da notificação) e grava em `assinaturas` usando a service role (`lib/supabase/admin.ts`) — só ela ignora RLS o suficiente para escrever na conta de outro usuário.
+4. `obterAssinatura()` em `lib/planos.ts` lê `assinaturas.plano/status` do usuário logado; sem linha (ou pagamento não aprovado), cai no grátis por padrão — falha segura.
+
+No painel do Mercado Pago (**Suas integrações → Webhooks**), configure a URL `https://SEU-DOMINIO/api/mercadopago/webhook`.
+
+### Credenciais: teste vs. produção
+
+- `MERCADOPAGO_ACCESS_TOKEN` com prefixo `TEST-` é uma credencial de **teste** (pagamentos simulados, não geram cobrança real); `APP_USR-` é **produção real** — qualquer checkout completado de verdade com ela gera cobrança de verdade. Nunca misture: dev/local usa `TEST-`, a Vercel de produção usa `APP_USR-`, cada um no seu ambiente (nunca o de produção no `.env.local`).
+- `SUPABASE_SERVICE_ROLE_KEY` ignora RLS por completo — só é usada no webhook (rota de servidor, sem sessão de usuário) e nunca deve ser exposta ao cliente. Confirme sempre, decodificando o JWT, que a chave pertence ao **mesmo projeto Supabase** apontado por `NEXT_PUBLIC_SUPABASE_URL` no mesmo ambiente — colar a service role key de produção num `.env.local` de dev (ou vice-versa) dá acesso total ao banco errado.
+- **`auto_return` do Mercado Pago exige que `back_urls.success` seja uma URL pública em `https://`** — em dev (`NEXT_PUBLIC_SITE_URL=http://localhost:3000`) a API rejeita a criação da preferência com `auto_return invalid. back_url.success must be defined` se `auto_return` for enviado. `pagamento.ts` só liga `auto_return: "approved"` quando `NEXT_PUBLIC_SITE_URL` começa com `https://` — por isso é importante configurar essa variável com o domínio real (`https://gestaodecontas.vercel.app`) nas variáveis de ambiente da Vercel, senão o checkout funciona mas não retorna automaticamente para o site depois do pagamento aprovado.
+
+---
+
+## 11. Decisões e desvios do plano original
 
 O plano inicial do app foi escrito para **Next.js 15**; o `create-next-app` instalou a **16.2.12**, que trouxe mudanças relevantes:
 
@@ -279,3 +360,5 @@ Correções feitas em cima do plano original:
 - **Marca**: o app passou a se chamar **CamFinx** (título da aba, barra lateral e tela de login). "Método 50-30-20" continua sendo o nome da metodologia em si, mas não aparece mais como texto de marca na interface. Só a marca mudou — pasta do projeto, repositório no GitHub e domínio na Vercel continuam com os nomes técnicos originais (`financas`/`gestaodecontas`), pra não quebrar o que já estava publicado.
 - **Regras de senha, mostrar/ocultar e recuperação por código**: veja a [seção 8](#8-senha-regras-mostrarocultar-e-recuperação-por-código).
 - **Tabela `perfis`**: criada para espelhar os cadastros de `auth.users` dentro do schema `public`, já que esse schema interno do Supabase não aparece no Table Editor — veja a [seção 5](#5-banco-de-dados-e-segurança).
+- **Supabase de dev/teste separado da produção**: os testes e2e rodando repetidamente contra o mesmo projeto Supabase da produção causavam falhas intermitentes (timeout esperando login após cadastro) — era o limite de cadastros/e-mails por hora do Supabase sendo compartilhado com o app real. Depois de isolar um projeto Supabase só para dev/teste (apontado pelo `.env.local`), a suíte inteira passou a rodar de forma estável e rápida (~25s para 29 testes). Veja o aviso na [seção 2](#2-como-rodar-o-projeto).
+- **Vídeo único de demonstração**: além dos vídeos individuais que o Playwright já grava por teste, `scripts/gravar-video-e2e.mjs` percorre os mesmos cenários manualmente numa única gravação contínua — útil para divulgação (ex.: vídeo de demonstração), sem precisar editar/concatenar vídeos depois. Veja a [seção 6](#6-testes-automatizados-e2e).

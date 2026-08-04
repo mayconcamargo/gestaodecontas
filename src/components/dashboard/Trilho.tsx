@@ -9,9 +9,6 @@ export function Trilho({ resumo }: { resumo: Resumo }) {
   const larg = (p: number) => `${Math.max(0, (p / escala) * 100)}%`;
   const pctMeta = (m: number) => (renda > 0 ? (m / renda) * 100 : 0);
 
-  const metasPct = lista.map((b) => pctMeta(b.meta));
-  const marcas = [metasPct[0], metasPct[0] + metasPct[1]];
-
   return (
     <section className="card">
       <div className="flex flex-wrap gap-3 items-baseline justify-between mb-5">
@@ -40,11 +37,6 @@ export function Trilho({ resumo }: { resumo: Resumo }) {
           ))}
         </div>
 
-        {marcas.map((m, i) => (
-          <span key={i} aria-hidden
-            className="absolute top-5 bottom-0 border-l border-dashed border-tinta/35"
-            style={{ left: larg(m) }} />
-        ))}
         {escala > 100 && (
           <span aria-hidden className="absolute top-5 bottom-0 border-l-2 border-alerta" style={{ left: larg(100) }} />
         )}
