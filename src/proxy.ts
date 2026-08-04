@@ -46,5 +46,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // /api fora do proxy: rotas de API cuidam da própria autenticação (o
+  // webhook do Mercado Pago, por exemplo, é uma chamada servidor-a-servidor
+  // sem cookie de sessão nenhum — cair aqui redirecionava para /entrar e o
+  // pagamento nunca era confirmado).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
