@@ -16,6 +16,7 @@
 # playwright (testes e2e)
 /test-results/
 /playwright-report/
+/playwright-report-planos/
 /blob-report/
 /playwright/.cache/
 

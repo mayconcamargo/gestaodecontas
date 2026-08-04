@@ -171,3 +171,28 @@ insert into public.assinaturas (user_id)
 -- backfill: categorias criadas antes do plano grátis existir não entram no
 -- limite retroativamente (ficam marcadas como "padrão")
 update public.categorias set padrao = true where padrao is not true;
+
+-- backfill: contas criadas antes do gatilho semear as 15 categorias padrão
+-- (ex.: contas de antes desse recurso existir) ganham as que ainda faltam —
+-- sem duplicar as que a pessoa já tinha com o mesmo nome.
+insert into public.categorias (user_id, nome, bucket, cor, padrao)
+select u.id, v.nome, v.bucket, v.cor, true
+from auth.users u
+cross join (values
+  ('Moradia',               'necessidade', '#1F6FEB'),
+  ('Alimentação',           'necessidade', '#2C7FF0'),
+  ('Transporte',            'necessidade', '#4B93F2'),
+  ('Contas de casa',        'necessidade', '#6BA6F4'),
+  ('Saúde',                 'necessidade', '#8AB9F6'),
+  ('Educação',              'necessidade', '#A9CCF8'),
+  ('Restaurantes',          'desejo',      '#F08A24'),
+  ('Delivery',              'desejo',      '#F39A42'),
+  ('Streaming',             'desejo',      '#F6AA60'),
+  ('Compras e roupas',      'desejo',      '#F8BA7E'),
+  ('Viagens',               'desejo',      '#FAC99C'),
+  ('Academia e lazer',      'desejo',      '#FCD9BA'),
+  ('Pagar dívidas',         'prioridade',  '#2F9E5E'),
+  ('Reserva de emergência', 'prioridade',  '#4CB077'),
+  ('Investimentos',         'prioridade',  '#6AC290')
+) as v(nome, bucket, cor)
+on conflict (user_id, nome) do nothing;

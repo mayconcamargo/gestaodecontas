@@ -50,7 +50,7 @@ export default async function Dashboard({
           <p className="text-sm">
             <span className="font-medium">Evolução mensal e por categoria</span> é um recurso do plano Pro vitalício.
           </p>
-          <Link href="/configuracoes" className="btn-pro mt-2">Garantir o Pro vitalício</Link>
+          <Link href="/configuracoes" className="btn-pro mt-2">Fazer upgrade</Link>
         </section>
       ) : (
         <div className="grid lg:grid-cols-2 gap-4">

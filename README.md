@@ -198,14 +198,24 @@ Ficam em `src/e2e/`, escritos com Playwright:
 | `responsivo.spec.ts` | Nenhuma página gera scroll horizontal do celular (375px) a um monitor 4K (3840px); em telas largas o conteúdo fica centralizado, não colado à esquerda |
 | `senha.spec.ts` | Cada regra de senha (tamanho, maiúscula, minúscula, símbolo, número) barra o cadastro com a mensagem certa; confirmar senha diferente é recusado; checklist ao vivo marca os requisitos conforme digita; botão de mostrar/ocultar alterna o `type` do campo |
 | `esqueci-senha.spec.ts` | Navegação entre as três etapas do fluxo de recuperação; código inválido mostra erro e não avança para a troca de senha (o envio real do e-mail/código não é verificável em teste automatizado) |
+| `planos.spec.ts` | Suíte à parte (ver abaixo) — paywall do plano grátis: categorias padrão bloqueadas, limites de lançamentos/categorias/renda, gráficos do dashboard, seção Plano em Configurações |
 
 Rodar:
 
 ```bash
-npm run test:e2e        # roda tudo em modo headless
-npm run test:e2e:ui     # abre a interface do Playwright para depurar teste a teste
-npm run test:e2e:video  # grava 1 vídeo único com todos os cenários (ver abaixo)
+npm run test:e2e         # roda tudo em modo headless (limites do plano grátis desligados)
+npm run test:e2e:ui      # abre a interface do Playwright para depurar teste a teste
+npm run test:e2e:video   # grava 1 vídeo único com todos os cenários (ver abaixo)
+npm run test:e2e:planos  # suíte do paywall, com os limites do plano grátis forçados (ver abaixo)
 ```
+
+### Testando o paywall do plano grátis (`planos.spec.ts`)
+
+Os limites do plano grátis só ficam ativos em produção real (`LIMITES_ATIVOS` em `lib/planos.ts`, seção 10) — em dev/local (inclusive rodando `npm run test:e2e` normal) tudo fica liberado de propósito, então esses testes não fariam sentido na suíte principal (e quebrariam, porque as categorias padrão viriam sem cadeado nenhum).
+
+Por isso `planos.spec.ts` roda numa suíte própria: `playwright.planos.config.ts` sobe o servidor numa porta separada (**3001**, pra não brigar com um `npm run dev`/`npm run start` já rodando na 3000) com a variável `FORCAR_LIMITES_PLANO=true`, que liga `LIMITES_ATIVOS` mesmo fora da Vercel. A suíte principal (`playwright.config.ts`) explicitamente ignora esse arquivo (`testIgnore`), e vice-versa (`testMatch` só pega `planos.spec.ts`) — rodar `npm run test:e2e` não afeta nem é afetado por `npm run test:e2e:planos`.
+
+Um detalhe que já mordeu durante o desenvolvimento: como `npm run test:e2e:planos` usa `npm run start` (build de produção), qualquer alteração em `lib/planos.ts` (ou qualquer código server-side) só aparece no teste depois de rodar `npm run build` de novo — `next start` serve o que já está compilado em `.next/`, não o código-fonte atual. Se um teste dessa suíte falhar de um jeito que não faz sentido (comportamento igual ao do plano liberado), o primeiro suspeito é build desatualizado, não o teste em si.
 
 Cada teste sobe uma conta de e-mail única (`e2e.<nome-do-teste>.<timestamp>@example.com`) direto no Supabase configurado no `.env.local` — não há mock. Por isso os testes precisam de um projeto Supabase real e configurado (e com **Confirm email** desligado, senão o login não acontece na hora). **Use sempre um projeto Supabase dedicado a dev/teste, nunca o de produção** — cada rodada completa cria ~15 contas reais, e rodar isso contra produção esbarra no limite de cadastros/e-mails por hora do Supabase (foi exatamente o que causou instabilidade intermitente até percebermos e separarmos os dois projetos).
 
@@ -316,6 +326,8 @@ O app é **freemium**: toda conta nasce no plano grátis, com um pagamento únic
 | Gráfico "Evolução mensal e por categoria" (dashboard) | Bloqueado — só no Pro | checado direto em `dashboard/page.tsx` (`graficosBloqueados`), mostra um card com cadeado no lugar dos gráficos |
 
 As 15 categorias padrão continuam existindo na conta (seed do gatilho `handle_new_user`, marcadas `padrao = true`) e aparecem na página Categorias, mas ficam com um selo "Pro" e não podem ser escolhidas em lançamentos/contas fixas — só as categorias próprias (até 2) funcionam no grátis. Isso é enforced tanto na UI (`<option disabled>` nos selects) quanto no servidor (`podeUsarCategorias`, porque a UI sozinha não impede nada).
+
+Contas criadas **antes** desse gatilho semear as 15 categorias existirem não têm nada pra bloquear — a categoria simplesmente não existe pra elas. `supabase/schema.sql` tem um backfill idempotente (`on conflict (user_id, nome) do nothing`) que insere as que estiverem faltando pra qualquer conta já existente; precisa rodar esse SQL de novo (dev e produção) sempre que uma conta antiga aparecer sem as categorias padrão na listagem.
 
 Todo limite é checado **duas vezes**: no componente (desabilita a opção/mostra o aviso) e de novo dentro da server action (porque quem chama a action não precisa passar pela UI). A UI é só conveniência — quem garante a regra é o server action.
 

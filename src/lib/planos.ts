@@ -17,8 +17,15 @@ export const PRECO_TABELA_PRO = 99.9;
  * VERCEL_ENV=production). Em dev/local (`npm run dev` ou `npm run start`,
  * mesmo com NODE_ENV=production) fica tudo liberado, pra não travar teste
  * manual toda hora.
+ *
+ * `FORCAR_LIMITES_PLANO=true` liga os limites também fora da Vercel — é o
+ * que o `npm run test:e2e:planos` usa (webServer com essa env var) pra testar
+ * o paywall em dev sem depender da produção. A suíte principal
+ * (`npm run test:e2e`) NÃO seta essa variável, então continua testando com
+ * tudo liberado.
  */
-export const LIMITES_ATIVOS = process.env.VERCEL_ENV === "production";
+export const LIMITES_ATIVOS =
+  process.env.VERCEL_ENV === "production" || process.env.FORCAR_LIMITES_PLANO === "true";
 
 const ASSINATURA_PADRAO: Assinatura = { plano: "gratis", status: "ativa" };
 
