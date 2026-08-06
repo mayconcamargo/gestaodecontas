@@ -6,13 +6,14 @@ import { salvarLancamentos } from "@/app/(app)/lancamentos/acoes";
 import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
 import { brl, parseValor } from "@/lib/format";
 
-type Linha = { data: string; descricao: string; valor: string; categoria_id: string };
+type Linha = { data: string; descricao: string; valor: string; categoria_id: string; pago: boolean };
 
 const linhaVazia = (base?: Linha): Linha => ({
   data: base?.data ?? new Date().toISOString().slice(0, 10),
   descricao: "",
   valor: "",
   categoria_id: base?.categoria_id ?? "",
+  pago: base?.pago ?? true,
 });
 
 export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Categoria[]; bloquearPadrao: boolean }) {
@@ -21,7 +22,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [salvando, iniciar] = useTransition();
 
-  const atualizar = (i: number, campo: keyof Linha, valor: string) =>
+  const atualizar = (i: number, campo: keyof Linha, valor: string | boolean) =>
     setLinhas((ls) => ls.map((l, idx) => (idx === i ? { ...l, [campo]: valor } : l)));
 
   const total = linhas.reduce((s, l) => s + (parseValor(l.valor) || 0), 0);
@@ -40,6 +41,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
           descricao: l.descricao,
           valor: parseValor(l.valor),
           categoria_id: l.categoria_id,
+          pago: l.pago,
         }))
       );
       if (r.erro) return setMsg({ tipo: "erro", texto: r.erro });
@@ -59,17 +61,18 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
         <p className="text-sm text-fraco">Total desta remessa <span className="num text-tinta">{brl(total)}</span></p>
       </div>
 
-      <div className="hidden md:grid gap-2 md:grid-cols-[130px_1fr_130px_200px_40px] mb-1">
+      <div className="hidden md:grid gap-2 md:grid-cols-[130px_1fr_130px_100px_200px_40px] mb-1">
         <span className="label mb-0">Data</span>
         <span className="label mb-0">Descrição *</span>
         <span className="label mb-0">Valor *</span>
+        <span className="label mb-0">Situação</span>
         <span className="label mb-0">Categoria *</span>
         <span />
       </div>
 
       <div className="space-y-2">
         {linhas.map((l, i) => (
-          <div key={i} className="grid gap-2 md:grid-cols-[130px_1fr_130px_200px_40px]">
+          <div key={i} className="grid gap-2 md:grid-cols-[130px_1fr_130px_100px_200px_40px]">
             <input type="date" className="campo" value={l.data} aria-label="Data"
               onChange={(e) => atualizar(i, "data", e.target.value)} />
 
@@ -86,6 +89,14 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
                 onChange={(e) => atualizar(i, "valor", e.target.value)} />
               {semValor(l) && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
             </div>
+
+            <button type="button"
+              className={`text-xs px-2 py-1 rounded-lg border w-fit ${
+                l.pago ? "border-prioridade/40 text-prioridade" : "border-linha text-fraco"}`}
+              onClick={() => atualizar(i, "pago", !l.pago)}
+              aria-label="Situação">
+              {l.pago ? "Pago" : "A pagar"}
+            </button>
 
             <div className="relative">
               <select className={`campo ${semCategoria(l) ? "border-alerta" : ""}`}

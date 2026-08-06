@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Pencil, Trash2, Lock } from "lucide-react";
 import { editarCategoria, excluirCategoria } from "@/app/(app)/categorias/acoes";
 import { BUCKETS, ROTULO_BUCKET, type Bucket, type Categoria } from "@/lib/types";
+import { SeletorCor } from "./SeletorCor";
 
 export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria; bloqueada: boolean }) {
   const [editando, setEditando] = useState(false);
@@ -43,8 +44,7 @@ export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria;
     return (
       <li className="py-2.5 border-b border-linha/60 last:border-0 space-y-2">
         <div className="flex items-center gap-2">
-          <input type="color" className="campo p-1 w-9 h-9 shrink-0 cursor-pointer"
-            value={cor} onChange={(e) => setCor(e.target.value)} />
+          <SeletorCor compacto value={cor} onChange={setCor} />
           <input className="campo text-sm flex-1" value={nome} onChange={(e) => setNome(e.target.value)}
             aria-label={`Nome de ${categoria.nome}`} />
         </div>

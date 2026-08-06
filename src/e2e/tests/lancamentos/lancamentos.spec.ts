@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect } from "../../fixtures/fixtures";
 
 test.describe("Lançamentos e renda — parser de valores em formato brasileiro", () => {
   test("em Renda, clicar em Adicionar sem preencher destaca descrição e valor em vermelho", async ({ contaNova, page }) => {

@@ -23,6 +23,7 @@ export type Lancamento = {
   id: string; data: string; descricao: string; valor: number;
   categoria_id: string; tipo: "fixa" | "variavel"; pago: boolean;
   observacao: string | null; categorias?: Categoria | null;
+  fitid?: string | null;
 };
 
 export type Config = {

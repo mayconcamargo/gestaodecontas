@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { criarCategoria } from "@/app/(app)/categorias/acoes";
 import { BUCKETS, ROTULO_BUCKET } from "@/lib/types";
+import { SeletorCor } from "./SeletorCor";
 
 export function FormNovaCategoria() {
   const [nome, setNome] = useState("");
@@ -52,8 +53,7 @@ export function FormNovaCategoria() {
       </div>
       <div>
         <label className="label" htmlFor="cor">Cor</label>
-        <input id="cor" type="color" className="campo p-1 cursor-pointer"
-          value={cor} onChange={(e) => setCor(e.target.value)} />
+        <SeletorCor id="cor" value={cor} onChange={setCor} />
       </div>
       <button className="btn" disabled={salvando}>
         {salvando ? "Adicionando..." : "Adicionar categoria"}

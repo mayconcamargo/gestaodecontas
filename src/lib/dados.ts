@@ -67,3 +67,34 @@ export async function serieMeses(mesFinal: string, quantidade = 6) {
     ...v,
   }));
 }
+
+/**
+ * Média mensal histórica de gasto por categoria, nos meses ANTERIORES ao mês
+ * informado (não inclui o mês atual — senão a comparação seria contra si
+ * mesma). Divide sempre pelo tamanho da janela, não só pelos meses com dado,
+ * então uma categoria usada uma única vez nos últimos 3 meses tem média
+ * baixa (conservador: evita marcar o primeiro uso de uma categoria como
+ * anomalia).
+ */
+export async function mediaGastoPorCategoria(mesAtual: string, meses = 3): Promise<Map<string, number>> {
+  const supabase = await criarClienteServidor();
+  const primeiro = somarMeses(mesAtual, -meses);
+  const ultimoAnterior = somarMeses(mesAtual, -1);
+  const { inicio } = intervaloMes(primeiro);
+  const { fim } = intervaloMes(ultimoAnterior);
+
+  const { data } = await supabase.from("lancamentos")
+    .select("valor, categoria_id")
+    .gte("data", inicio).lte("data", fim);
+
+  const totalPorCategoria = new Map<string, number>();
+  for (const l of (data ?? []) as { valor: number; categoria_id: string }[]) {
+    totalPorCategoria.set(l.categoria_id, (totalPorCategoria.get(l.categoria_id) ?? 0) + Number(l.valor));
+  }
+
+  const medias = new Map<string, number>();
+  for (const [categoriaId, total] of totalPorCategoria) {
+    medias.set(categoriaId, total / meses);
+  }
+  return medias;
+}

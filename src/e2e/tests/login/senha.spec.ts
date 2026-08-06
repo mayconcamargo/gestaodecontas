@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { emailTeste } from "./fixtures";
+import { emailTeste } from "../../fixtures/fixtures";
 
 test.describe("Regras de senha no cadastro", () => {
   test("recusa senha com menos de 8 caracteres", async ({ page }) => {

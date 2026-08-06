@@ -75,10 +75,20 @@ create table if not exists public.lancamentos (
   pago            boolean not null default true,
   despesa_fixa_id uuid references public.despesas_fixas(id) on delete set null,
   observacao      text,
+  fitid           text, -- ID único da transação vindo do extrato importado (OFX); nulo pra lançamentos digitados à mão
   criado_em       timestamptz not null default now()
 );
 
+-- migração: importação de extrato (OFX/CSV) — coluna fitid pra não importar a
+-- mesma transação duas vezes se o usuário subir períodos sobrepostos.
+alter table public.lancamentos add column if not exists fitid text;
+
 create index if not exists lancamentos_user_data_idx on public.lancamentos (user_id, data);
+
+-- só bloqueia duplicata quando fitid existe (lançamentos manuais têm fitid
+-- nulo e null nunca conflita consigo mesmo num índice único do Postgres)
+create unique index if not exists lancamentos_user_fitid_idx
+  on public.lancamentos (user_id, fitid) where fitid is not null;
 
 -- impede gerar a mesma conta fixa duas vezes no mesmo mês
 create unique index if not exists lancamentos_fixa_mes_idx

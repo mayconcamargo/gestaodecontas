@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { emailTeste } from "./fixtures";
+import { emailTeste } from "../../fixtures/fixtures";
 
 // O envio de e-mail de fato (e o código gerado) não são verificáveis por aqui —
 // esses testes cobrem só a navegação entre etapas e a validação de cada uma.

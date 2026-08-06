@@ -148,10 +148,59 @@ async function main() {
     await page.click('button:has-text("Salvar")');
     await pausa(1000);
 
+    // ---------- 5b. Detecção de anomalia: histórico pequeno + gasto disparado na mesma categoria ----------
+    const hoje = new Date();
+    const doisMesesAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1);
+    const dataAntiga = `${doisMesesAtras.getFullYear()}-${String(doisMesesAtras.getMonth() + 1).padStart(2, "0")}-01`;
+
+    await passo("Lançando um gasto pequeno em Petshop há 2 meses (vira a média histórica)");
+    await page.goto(`${BASE_URL}/lancamentos`, { waitUntil: "networkidle" });
+    await page.fill('input[aria-label="Data"]', dataAntiga);
+    await page.fill('input[aria-label="Descrição"]', "Ração");
+    await page.fill('input[aria-label="Valor"]', "30,00");
+    await page.locator('select[aria-label="Categoria"]').selectOption({ label: "Petshop" });
+    await page.click('button:has-text("Salvar")');
+    await pausa(1000);
+
+    await passo("Agora um gasto bem maior em Petshop, no mês atual — deve virar alerta no dashboard");
+    await page.goto(`${BASE_URL}/lancamentos`, { waitUntil: "networkidle" });
+    await page.fill('input[aria-label="Descrição"]', "Banho, tosa e ração premium");
+    await page.fill('input[aria-label="Valor"]', "300,00");
+    await page.locator('select[aria-label="Categoria"]').selectOption({ label: "Petshop" });
+    await page.click('button:has-text("Salvar")');
+    await pausa(1000);
+
+    // ---------- 5c. Importar extrato (OFX/CSV) ----------
+    await passo("Indo para Importar extrato");
+    await page.goto(`${BASE_URL}/lancamentos/importar`, { waitUntil: "networkidle" });
+    await pausa(900);
+
+    await passo("Selecionando um arquivo CSV de exemplo");
+    const csvDemo = "Data;Descrição;Valor\n05/08/2026;Supermercado Beta;-64,50\n";
+    await page.locator("#arquivo-extrato").setInputFiles({
+      name: "extrato-demo.csv", mimeType: "text/csv", buffer: Buffer.from(csvDemo, "utf-8"),
+    });
+    await page.click('button:has-text("Analisar arquivo")');
+    await pausa(1200);
+
+    await passo("Escolhendo a categoria da transação importada");
+    await page.locator('select[aria-label="Categoria"]').first().selectOption({ index: 1 });
+    await pausa(700);
+
+    await passo("Confirmando a importação");
+    await page.click('button:has-text("Confirmar importação")');
+    await pausa(1200);
+
     // ---------- 6. Dashboard ----------
-    await passo("Voltando ao Dashboard para ver o resultado consolidado");
+    await passo("Voltando ao Dashboard — trilho, gráficos e o alerta de gasto fora do padrão em Petshop");
     await page.goto(`${BASE_URL}/dashboard`, { waitUntil: "networkidle" });
     await pausa(1600);
+
+    await passo("Isolando uma categoria no gráfico 'Para onde foi' (clique na legenda)");
+    await page.getByText("Petshop", { exact: true }).first().click().catch(() => {});
+    await pausa(1200);
+    await page.getByText("Mostrar todas").click().catch(() => {});
+    await pausa(700);
 
     // ---------- 7. Responsividade ----------
     const tamanhos = [

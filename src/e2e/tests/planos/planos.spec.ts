@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect } from "../../fixtures/fixtures";
 
 // Suíte específica pro paywall do plano grátis. Só faz sentido rodar com
 // FORCAR_LIMITES_PLANO=true (ver playwright.planos.config.ts / npm run
@@ -98,11 +98,23 @@ test.describe("Plano grátis — limite de fontes de renda", () => {
 });
 
 test.describe("Plano grátis — dashboard", () => {
-  test("gráficos de evolução mensal e por categoria ficam bloqueados com CTA de upgrade", async ({ contaNova, page }) => {
+  test("gráficos de evolução mensal e por categoria, e os de status/categoria por contagem, ficam bloqueados", async ({ contaNova, page }) => {
     await page.goto("/dashboard");
 
+    // primeiro card usa "é um recurso" (singular), segundo usa "são um recurso" (plural) — regex pega os dois
+    await expect(page.getByText(/(é|são) um recurso do plano Pro vitalício\./)).toHaveCount(2);
+    await expect(page.getByRole("link", { name: "Fazer upgrade" })).toHaveCount(2);
+  });
+});
+
+test.describe("Plano grátis — importar extrato", () => {
+  test("link em Lançamentos leva à tela de importação, que mostra bloqueio Pro em vez do upload", async ({ contaNova, page }) => {
+    await page.goto("/lancamentos");
+    await page.getByRole("link", { name: /Importar extrato/ }).click();
+    await expect(page).toHaveURL(/\/lancamentos\/importar$/);
+
     await expect(page.getByText("é um recurso do plano Pro vitalício.").first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Fazer upgrade" })).toBeVisible();
+    await expect(page.locator("#arquivo-extrato")).toHaveCount(0);
   });
 });
 

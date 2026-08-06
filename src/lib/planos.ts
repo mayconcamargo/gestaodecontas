@@ -121,6 +121,18 @@ export async function podeCriarReceita(mes: string): Promise<{ ok: boolean; mens
   return { ok: true };
 }
 
+/** Importar extrato (OFX/CSV) é um recurso exclusivo do plano Pro vitalício. */
+export async function podeImportarExtrato(): Promise<{ ok: boolean; mensagem?: string }> {
+  if (!LIMITES_ATIVOS) return { ok: true };
+  const assinatura = await obterAssinatura();
+  if (planoAtivo(assinatura) === "pro") return { ok: true };
+
+  return {
+    ok: false,
+    mensagem: "Importar extrato é um recurso exclusivo do plano Pro vitalício. Garanta o Pro pra usar.",
+  };
+}
+
 /**
  * As 15 categorias padrão do método (seed da conta nova) só podem ser usadas
  * em lançamentos e contas fixas no plano Pro — no grátis, só as próprias.

@@ -6,8 +6,8 @@ import { defineConfig, devices } from "@playwright/test";
 // pra não interferir com a suíte principal (playwright.config.ts), que testa
 // tudo com os limites desligados — ver LIMITES_ATIVOS em src/lib/planos.ts.
 export default defineConfig({
-  testDir: "./src/e2e",
-  testMatch: "planos.spec.ts",
+  testDir: "./src/e2e/tests",
+  testMatch: "**/planos.spec.ts",
   fullyParallel: false,
   workers: 1,
   retries: 1,

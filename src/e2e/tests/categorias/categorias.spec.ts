@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect } from "../../fixtures/fixtures";
 
 test.describe("Categorias", () => {
   test("clicar em Adicionar categoria sem nome destaca o campo em vermelho", async ({ contaNova, page }) => {

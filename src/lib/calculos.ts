@@ -1,5 +1,11 @@
 import type { Bucket, Config, Lancamento } from "./types";
 import { ROTULO_BUCKET } from "./types";
+import { brl } from "./format";
+
+/** Acima de quantas vezes a média histórica um gasto vira "fora do padrão". */
+const LIMIAR_ANOMALIA = 3;
+/** Diferença mínima em R$ pra não marcar variações pequenas (ex.: R$3 → R$10 é "3x" mas irrelevante). */
+const DIFERENCA_MINIMA_ANOMALIA = 50;
 
 export type ResumoBucket = {
   bucket: Bucket; rotulo: string; gasto: number; meta: number;
@@ -59,20 +65,22 @@ export type Alerta = {
   titulo: string; texto: string; acoes: string[];
 };
 
-/** Aponta o vilão do mês e sugere saídas: reduzir fixo, aumentar renda ou cortar desejos. */
-export function gerarDiagnostico(resumo: Resumo, lancamentos: Lancamento[]): Alerta[] {
+/**
+ * Aponta o vilão do mês e sugere saídas: reduzir fixo, aumentar renda ou
+ * cortar desejos. `mediasHistoricas` (categoria_id → média mensal dos meses
+ * anteriores) é opcional — quando informado, também aponta categorias com
+ * gasto muito acima do padrão histórico (sem IA nenhuma, só comparação com
+ * a própria média).
+ */
+export function gerarDiagnostico(
+  resumo: Resumo, lancamentos: Lancamento[], mediasHistoricas?: Map<string, number>
+): Alerta[] {
   const alertas: Alerta[] = [];
   const { renda, buckets } = resumo;
 
-  if (renda <= 0) {
-    return [{
-      nivel: "atencao",
-      titulo: "Cadastre sua renda do mês",
-      texto: "Sem renda cadastrada não dá para calcular as metas de 50, 30 e 20 por cento.",
-      acoes: ["Abrir a página Renda e lançar o salário do mês"],
-    }];
-  }
-
+  // não depende de renda cadastrada — roda sempre, mesmo antes do early
+  // return abaixo, pra não esconder um gasto fora do padrão só porque a
+  // pessoa ainda não lançou a renda do mês.
   const porCategoria = new Map<string, { nome: string; bucket: Bucket; total: number }>();
   for (const l of lancamentos) {
     const c = l.categorias;
@@ -81,6 +89,33 @@ export function gerarDiagnostico(resumo: Resumo, lancamentos: Lancamento[]): Ale
     atual.total += Number(l.valor);
     porCategoria.set(c.id, atual);
   }
+
+  if (mediasHistoricas) {
+    for (const [categoriaId, info] of porCategoria) {
+      const media = mediasHistoricas.get(categoriaId);
+      if (!media || media <= 0) continue;
+      if (info.total < media * LIMIAR_ANOMALIA) continue;
+      if (info.total - media < DIFERENCA_MINIMA_ANOMALIA) continue;
+
+      alertas.push({
+        nivel: "atencao",
+        titulo: `Gasto fora do padrão em ${info.nome}`,
+        texto: `Você já gastou ${brl(info.total)} em ${info.nome} este mês — ${(info.total / media).toFixed(1)}x a média dos últimos meses (${brl(media)}).`,
+        acoes: [`Revisar os lançamentos de ${info.nome} este mês`],
+      });
+    }
+  }
+
+  if (renda <= 0) {
+    alertas.push({
+      nivel: "atencao",
+      titulo: "Cadastre sua renda do mês",
+      texto: "Sem renda cadastrada não dá para calcular as metas de 50, 30 e 20 por cento.",
+      acoes: ["Abrir a página Renda e lançar o salário do mês"],
+    });
+    return alertas;
+  }
+
   const maiorDo = (b: Bucket) =>
     [...porCategoria.values()].filter((c) => c.bucket === b)
       .sort((a, z) => z.total - a.total)[0];

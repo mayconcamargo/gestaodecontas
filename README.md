@@ -23,6 +23,16 @@ Multiusuário desde o início: cada pessoa só enxerga os próprios dados (isola
 10. [Plano Pro e pagamentos (Mercado Pago)](#10-plano-pro-e-pagamentos-mercado-pago)
 11. [Decisões e desvios do plano original](#11-decisões-e-desvios-do-plano-original)
 
+**Docs de referência** (método, não narrativa passo a passo — pra replicar os padrões deste projeto em outro):
+- [`docs/skill-desenvolvimento-web.md`](docs/skill-desenvolvimento-web.md) — convenções de código, stack, checklist de feature nova
+- [`docs/skill-automacao-testes.md`](docs/skill-automacao-testes.md) — estrutura da suíte Playwright, gotchas reais encontrados
+- [`docs/skill-config-github-supabase-vercel.md`](docs/skill-config-github-supabase-vercel.md) — configuração e incidentes reais de infra (GitHub, Supabase, Vercel, Mercado Pago)
+- [`docs/testes-diarios-ci.md`](docs/testes-diarios-ci.md) — como automatizar a suíte pra rodar todo dia (ainda não implementado)
+- [`docs/comparativo-mercado-pierre.md`](docs/comparativo-mercado-pierre.md) — gap analysis vs. um concorrente (Pierre Finance), com priorização por esforço
+- [`docs/importacao-extrato-ofx-csv.md`](docs/importacao-extrato-ofx-csv.md) — alternativa mais barata que Open Finance pra reduzir lançamento manual
+- [`docs/proposta-roadmap.md`](docs/proposta-roadmap.md) — a decisão de prioridade: o que trazer agora, o que adiar, e por quê
+- [`docs/changelog-fase1.md`](docs/changelog-fase1.md) — tudo que mudou em dev desde a última publicação em produção
+
 ---
 
 ## 1. Stack e o que foi instalado
@@ -186,19 +196,37 @@ Um gatilho (`handle_new_user`) roda automaticamente no `auth.users` a cada cadas
 
 ## 6. Testes automatizados (e2e)
 
-Ficam em `src/e2e/`, escritos com Playwright:
+Ficam em `src/e2e/`, escritos com Playwright, organizados por aba/área — um teste vive em `tests/<área>/`, os helpers compartilhados ficam em `fixtures/` e `pages/` (Page Objects) na raiz de `e2e/`:
+
+```
+src/e2e/
+  fixtures/fixtures.ts          # cria conta nova (e-mail aleatório) e já entra logado
+  pages/                        # Page Objects (DashboardPage, LancamentosPage, CategoriasPage, RendaPage, ImportarExtratoPage, PwaHelper)
+  tests/
+    login/       auth.spec.ts, senha.spec.ts, esqueci-senha.spec.ts
+    dashboard/   calculos.spec.ts, anomalias.spec.ts, responsivo.spec.ts
+    lancamentos/ lancamentos.spec.ts, extrato.spec.ts, importar-extrato.spec.ts
+    categorias/  categorias.spec.ts
+    contas-fixas/ fixas.spec.ts
+    planos/      planos.spec.ts   (suíte à parte, ver abaixo)
+    pwa/         pwa.spec.ts
+```
 
 | Arquivo | O que cobre |
 |---|---|
-| `fixtures.ts` | Helper que cria uma conta nova (e-mail aleatório) e já entra logado — usado pelos outros testes |
-| `auth.spec.ts` | Cadastro cria conta e já entra direto (sem confirmação de e-mail), categorias padrão aparecem, logout bloqueia rotas internas, senha errada mostra mensagem amigável |
-| `categorias.spec.ts` | Nome e Grupo são obrigatórios (destaque em vermelho ao tentar salvar vazio); cadastra categoria nova no grupo escolhido |
-| `lancamentos.spec.ts` | Descrição, Valor e Categoria são obrigatórios; o parser de valores aceita formato brasileiro com milhar (`1.500,00`); lançamento em lote soma o total corretamente; mesma validação obrigatória em Renda |
-| `fixas.spec.ts` | Descrição, Valor e Categoria são obrigatórios; seleção de categoria funciona e salva a conta fixa; gerar contas do mês não duplica ao rodar duas vezes |
-| `responsivo.spec.ts` | Nenhuma página gera scroll horizontal do celular (375px) a um monitor 4K (3840px); em telas largas o conteúdo fica centralizado, não colado à esquerda |
-| `senha.spec.ts` | Cada regra de senha (tamanho, maiúscula, minúscula, símbolo, número) barra o cadastro com a mensagem certa; confirmar senha diferente é recusado; checklist ao vivo marca os requisitos conforme digita; botão de mostrar/ocultar alterna o `type` do campo |
-| `esqueci-senha.spec.ts` | Navegação entre as três etapas do fluxo de recuperação; código inválido mostra erro e não avança para a troca de senha (o envio real do e-mail/código não é verificável em teste automatizado) |
-| `planos.spec.ts` | Suíte à parte (ver abaixo) — paywall do plano grátis: categorias padrão bloqueadas, limites de lançamentos/categorias/renda, gráficos do dashboard, seção Plano em Configurações |
+| `login/auth.spec.ts` | Cadastro cria conta e já entra direto (sem confirmação de e-mail), categorias padrão aparecem, logout bloqueia rotas internas, senha errada mostra mensagem amigável |
+| `login/senha.spec.ts` | Cada regra de senha (tamanho, maiúscula, minúscula, símbolo, número) barra o cadastro com a mensagem certa; confirmar senha diferente é recusado; checklist ao vivo marca os requisitos conforme digita; botão de mostrar/ocultar alterna o `type` do campo |
+| `login/esqueci-senha.spec.ts` | Navegação entre as três etapas do fluxo de recuperação; código inválido mostra erro e não avança para a troca de senha (o envio real do e-mail/código não é verificável em teste automatizado) |
+| `dashboard/calculos.spec.ts` | Tabela de decisão pura (sem navegador) pra `gerarDiagnostico` — detecção de anomalia por regra fixa |
+| `dashboard/anomalias.spec.ts` | Integração via UI: gasto muito acima da média histórica da categoria aparece no Diagnóstico, mesmo sem renda cadastrada |
+| `dashboard/responsivo.spec.ts` | Nenhuma página gera scroll horizontal do celular (375px) a um monitor 4K (3840px); em telas largas o conteúdo fica centralizado, não colado à esquerda |
+| `lancamentos/lancamentos.spec.ts` | Descrição, Valor e Categoria são obrigatórios; o parser de valores aceita formato brasileiro com milhar (`1.500,00`); lançamento em lote soma o total corretamente; mesma validação obrigatória em Renda |
+| `lancamentos/extrato.spec.ts` | Tabela de decisão pura pro parser de OFX/CSV — inclui um arquivo OFX real de banco como fixture de regressão |
+| `lancamentos/importar-extrato.spec.ts` | Fluxo completo de upload → revisão → importação, e o dedupe por `fitid` numa reimportação |
+| `categorias/categorias.spec.ts` | Nome e Grupo são obrigatórios (destaque em vermelho ao tentar salvar vazio); cadastra categoria nova no grupo escolhido |
+| `contas-fixas/fixas.spec.ts` | Descrição, Valor e Categoria são obrigatórios; seleção de categoria funciona e salva a conta fixa; gerar contas do mês não duplica ao rodar duas vezes |
+| `planos/planos.spec.ts` | Suíte à parte (ver abaixo) — paywall do plano grátis: categorias padrão bloqueadas, limites de lançamentos/categorias/renda, gráficos do dashboard, seção Plano em Configurações |
+| `pwa/pwa.spec.ts` | Manifest válido, service worker registra e responde 200, meta tags de instalabilidade presentes |
 
 Rodar:
 
@@ -216,6 +244,10 @@ Os limites do plano grátis só ficam ativos em produção real (`LIMITES_ATIVOS
 Por isso `planos.spec.ts` roda numa suíte própria: `playwright.planos.config.ts` sobe o servidor numa porta separada (**3001**, pra não brigar com um `npm run dev`/`npm run start` já rodando na 3000) com a variável `FORCAR_LIMITES_PLANO=true`, que liga `LIMITES_ATIVOS` mesmo fora da Vercel. A suíte principal (`playwright.config.ts`) explicitamente ignora esse arquivo (`testIgnore`), e vice-versa (`testMatch` só pega `planos.spec.ts`) — rodar `npm run test:e2e` não afeta nem é afetado por `npm run test:e2e:planos`.
 
 Um detalhe que já mordeu durante o desenvolvimento: como `npm run test:e2e:planos` usa `npm run start` (build de produção), qualquer alteração em `lib/planos.ts` (ou qualquer código server-side) só aparece no teste depois de rodar `npm run build` de novo — `next start` serve o que já está compilado em `.next/`, não o código-fonte atual. Se um teste dessa suíte falhar de um jeito que não faz sentido (comportamento igual ao do plano liberado), o primeiro suspeito é build desatualizado, não o teste em si.
+
+### Rodando a suíte todo dia automaticamente
+
+Ainda não configurado — [`docs/testes-diarios-ci.md`](docs/testes-diarios-ci.md) tem o passo a passo (GitHub Actions, gratuito) pra quando quiser ligar isso.
 
 Cada teste sobe uma conta de e-mail única (`e2e.<nome-do-teste>.<timestamp>@example.com`) direto no Supabase configurado no `.env.local` — não há mock. Por isso os testes precisam de um projeto Supabase real e configurado (e com **Confirm email** desligado, senão o login não acontece na hora). **Use sempre um projeto Supabase dedicado a dev/teste, nunca o de produção** — cada rodada completa cria ~15 contas reais, e rodar isso contra produção esbarra no limite de cadastros/e-mails por hora do Supabase (foi exatamente o que causou instabilidade intermitente até percebermos e separarmos os dois projetos).
 

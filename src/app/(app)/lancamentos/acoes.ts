@@ -6,7 +6,7 @@ import { podeLancarMais, podeUsarCategorias } from "@/lib/planos";
 
 export type NovoLancamento = {
   data: string; descricao: string; valor: number;
-  categoria_id: string; observacao?: string | null;
+  categoria_id: string; observacao?: string | null; pago?: boolean;
 };
 
 export async function salvarLancamentos(itens: NovoLancamento[]) {

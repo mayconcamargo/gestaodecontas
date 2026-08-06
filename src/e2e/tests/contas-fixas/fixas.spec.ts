@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect } from "../../fixtures/fixtures";
 
 test.describe("Contas fixas", () => {
   test("clicar em Adicionar conta fixa sem preencher os campos obrigatórios destaca em vermelho", async ({ contaNova, page }) => {

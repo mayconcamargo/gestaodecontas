@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect } from "../../fixtures/fixtures";
 
 test.describe("Autenticação", () => {
   test("criar conta nova loga direto no dashboard e já vem com as categorias padrão", async ({ contaNova, page }) => {

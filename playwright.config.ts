@@ -1,11 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
-  testDir: "./src/e2e",
+  testDir: "./src/e2e/tests",
   // planos.spec.ts só faz sentido com os limites do plano grátis forçados
   // (FORCAR_LIMITES_PLANO=true) — roda em suíte própria, ver
-  // playwright.planos.config.ts / npm run test:e2e:planos.
-  testIgnore: "planos.spec.ts",
+  // playwright.planos.config.ts / npm run test:e2e:planos. "**/" no início
+  // porque o arquivo agora mora em tests/planos/, não direto em tests/.
+  testIgnore: "**/planos.spec.ts",
   fullyParallel: true,
   workers: 1,
   retries: 1,

@@ -49,6 +49,10 @@ export const config = {
   // /api fora do proxy: rotas de API cuidam da própria autenticação (o
   // webhook do Mercado Pago, por exemplo, é uma chamada servidor-a-servidor
   // sem cookie de sessão nenhum — cair aqui redirecionava para /entrar e o
-  // pagamento nunca era confirmado).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // pagamento nunca era confirmado). manifest.webmanifest e sw.js também
+  // ficam de fora pelo mesmo motivo: o navegador busca os dois sem sessão
+  // nenhuma pra decidir se o app é "instalável" — mesmo bug, mesma causa.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|api/|manifest\\.webmanifest$|sw\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
 };

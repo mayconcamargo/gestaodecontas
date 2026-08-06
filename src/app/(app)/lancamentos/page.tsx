@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { Upload } from "lucide-react";
 import { Cabecalho } from "@/components/layout/Cabecalho";
+import { SeloBeta } from "@/components/layout/SeloBeta";
 import { FormLancamentos } from "@/components/lancamentos/FormLancamentos";
 import { TabelaLancamentos } from "@/components/lancamentos/TabelaLancamentos";
 import { carregarMes } from "@/lib/dados";
@@ -23,7 +26,12 @@ export default async function Lancamentos({
   return (
     <div className="space-y-6">
       <Cabecalho titulo="Lançamentos"
-        descricao={`${lancamentos.length} no mês · ${brl(total)}${limite ? ` · ${limite}` : ""}`} mes={mes} />
+        descricao={`${lancamentos.length} no mês · ${brl(total)}${limite ? ` · ${limite}` : ""}`} mes={mes}
+        acao={
+          <Link href="/lancamentos/importar" className="btn btn-claro">
+            <Upload size={16} /> Importar extrato <SeloBeta />
+          </Link>
+        } />
       <FormLancamentos categorias={categorias} bloquearPadrao={bloquearPadrao} />
       <TabelaLancamentos itens={lancamentos} categorias={categorias} bloquearPadrao={bloquearPadrao} />
     </div>
