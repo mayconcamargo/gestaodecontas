@@ -8,12 +8,9 @@ import { CampoSenha } from "./CampoSenha";
 import { ChecklistSenha } from "./ChecklistSenha";
 import { ConferenciaSenha } from "./ConferenciaSenha";
 import { validarSenha } from "@/lib/senha";
+import { mensagemErroAuth } from "@/lib/erroAuth";
 
 type Etapa = "email" | "codigo" | "nova-senha";
-
-const MENSAGENS: Record<string, string> = {
-  "Token has expired or is invalid": "Código inválido ou expirado. Confira o e-mail ou peça um novo código.",
-};
 
 export function FormularioEsqueciSenha() {
   const router = useRouter();
@@ -33,7 +30,7 @@ export function FormularioEsqueciSenha() {
     setCarregando(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email);
     setCarregando(false);
-    if (error) { setErro(MENSAGENS[error.message] ?? error.message); return; }
+    if (error) { setErro(mensagemErroAuth(error.message)); return; }
     setEtapa("codigo");
   }
 
@@ -43,7 +40,7 @@ export function FormularioEsqueciSenha() {
     setCarregando(true);
     const { error } = await supabase.auth.verifyOtp({ email, token: codigo, type: "recovery" });
     setCarregando(false);
-    if (error) { setErro(MENSAGENS[error.message] ?? error.message); return; }
+    if (error) { setErro(mensagemErroAuth(error.message)); return; }
     setEtapa("nova-senha");
   }
 
@@ -58,7 +55,7 @@ export function FormularioEsqueciSenha() {
     setCarregando(true);
     const { error } = await supabase.auth.updateUser({ password: senha });
     setCarregando(false);
-    if (error) { setErro(MENSAGENS[error.message] ?? error.message); return; }
+    if (error) { setErro(mensagemErroAuth(error.message)); return; }
     router.push("/dashboard");
     router.refresh();
   }
