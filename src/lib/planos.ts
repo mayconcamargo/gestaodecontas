@@ -14,6 +14,17 @@ import type { Assinatura, StatusConta } from "./types";
 export const BLOQUEIO_ATIVO =
   process.env.VERCEL_ENV === "production" || process.env.FORCAR_LIMITES_PLANO === "true";
 
+/**
+ * Contas que nunca ficam bloqueadas pelo gate de trial/assinatura,
+ * independente do que estiver em `assinaturas`/`perfis` — usadas pra validar
+ * o app em produção sem depender de manter uma assinatura paga sempre em dia.
+ */
+const EMAILS_SEM_BLOQUEIO = ["mayconcamargo581@gmail.com"];
+
+export function contaSemBloqueio(email: string | null | undefined): boolean {
+  return Boolean(email) && EMAILS_SEM_BLOQUEIO.includes(email!.toLowerCase());
+}
+
 const ASSINATURA_PADRAO: Assinatura = {
   plano: "trial",
   status: "ativa",
@@ -32,20 +43,35 @@ export async function obterAssinatura(): Promise<Assinatura> {
   return (data as Assinatura | null) ?? ASSINATURA_PADRAO;
 }
 
-/** Trial vencido = sem `trial_termina_em` (nunca setado) ou data já passada. */
+/**
+ * Ainda dentro da janela de 30 dias de trial — checagem por DATA, independente
+ * do que `plano`/`status` digam agora. Funciona como rede de segurança: se
+ * algo (bug, webhook processando uma assinatura ainda "pending", etc.) mudar
+ * `plano`/`status` por engano antes do trial vencer de verdade, o acesso
+ * continua liberado mesmo assim. `trial_termina_em` é zerado assim que uma
+ * assinatura é de fato autorizada (ver webhook), então essa rede de segurança
+ * some sozinha depois que a conta vira paga pra valer.
+ */
+function dentroDoTrial(assinatura: Assinatura): boolean {
+  return Boolean(assinatura.trial_termina_em) && new Date(assinatura.trial_termina_em!) > new Date();
+}
+
+/** Trial vencido = a conta ainda está no plano trial e já passou da data (ou nunca teve uma data setada). */
 export function trialExpirado(assinatura: Assinatura): boolean {
   if (assinatura.plano !== "trial") return false;
-  return !assinatura.trial_termina_em || new Date(assinatura.trial_termina_em) <= new Date();
+  return !dentroDoTrial(assinatura);
 }
 
 /**
- * Acesso liberado = trial dentro dos 30 dias, ou assinatura mensal/anual com
- * status "ativa". Não há mais níveis intermediários (grátis com limite) —
- * ou a conta tem tudo liberado, ou fica bloqueada só com a opção de assinar.
+ * Acesso liberado = ainda dentro dos 30 dias de trial (sempre, não importa o
+ * que mais esteja escrito na linha), ou assinatura mensal/anual com status
+ * "ativa". Não há mais níveis intermediários (grátis com limite) — ou a
+ * conta tem tudo liberado, ou fica bloqueada só com a opção de assinar.
  */
 export function acessoLiberado(assinatura: Assinatura): boolean {
   if (!BLOQUEIO_ATIVO) return true;
-  if (assinatura.plano === "trial") return !trialExpirado(assinatura);
+  if (dentroDoTrial(assinatura)) return true;
+  if (assinatura.plano === "trial") return false;
   return assinatura.status === "ativa";
 }
 
@@ -66,15 +92,22 @@ export async function sincronizarStatusConta(assinatura: Assinatura, statusAtual
   return error ? statusAtual : "inativo";
 }
 
-/** Checagem de acesso pra dentro de server actions (defesa extra além do gate do layout). */
+/**
+ * Checagem de acesso pra dentro de server actions (defesa extra além do gate
+ * do layout). Mesma fonte de verdade do layout: acessoLiberado(assinatura) —
+ * nunca decide só por `perfis.status`, pra não repetir o bug de um webhook
+ * (ou qualquer outra escrita) derrubando quem ainda está dentro do trial.
+ */
 export async function garantirAcesso(): Promise<{ ok: boolean; mensagem?: string }> {
   if (!BLOQUEIO_ATIVO) return { ok: true };
 
   const supabase = await criarClienteServidor();
-  const { data } = await supabase.from("perfis").select("status").maybeSingle();
-  const status = (data?.status as StatusConta | undefined) ?? "ativo";
+  const { data: { user } } = await supabase.auth.getUser();
+  if (contaSemBloqueio(user?.email)) return { ok: true };
 
-  if (status === "ativo") return { ok: true };
+  const assinatura = await obterAssinatura();
+  if (acessoLiberado(assinatura)) return { ok: true };
+
   return {
     ok: false,
     mensagem: "Seu período grátis acabou. Assine um plano em Configurações para continuar usando o CamFinx.",

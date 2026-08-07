@@ -33,7 +33,31 @@ async function expirarTrial(email: string) {
   if (erroUpdate) throw erroUpdate;
 }
 
+async function simularWebhookPendingIncorreto(email: string) {
+  // reproduz exatamente o bug corrigido: uma PreApproval "pending" (criada
+  // ao clicar em "Assinar", antes do pagador terminar o checkout) fazia o
+  // webhook trocar o plano pra mensal/anual "pendente" e marcar
+  // perfis.status = inativo — mesmo com o trial ainda válido.
+  const admin = clienteAdmin();
+  const { data, error } = await admin.auth.admin.listUsers();
+  if (error) throw error;
+  const usuario = data.users.find((u) => u.email === email);
+  if (!usuario) throw new Error(`Usuário de teste não encontrado: ${email}`);
+
+  await admin.from("assinaturas").update({ plano: "mensal", status: "pendente" }).eq("user_id", usuario.id);
+  await admin.from("perfis").update({ status: "inativo" }).eq("user_id", usuario.id);
+}
+
 test.describe("Trial ativo — acesso liberado", () => {
+  test("mesmo se plano/perfis forem corrompidos por engano (ex.: webhook de assinatura pending), o acesso continua liberado enquanto o trial não vencer", async ({ contaNova, page }) => {
+    await simularWebhookPendingIncorreto(contaNova.email);
+    await page.goto("/dashboard");
+
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Assine o CamFinx" })).toHaveCount(0);
+  });
+
+
   test("conta nova entra direto no dashboard, sem nenhum bloqueio", async ({ contaNova, page }) => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();

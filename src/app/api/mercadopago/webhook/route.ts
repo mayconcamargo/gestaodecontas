@@ -42,23 +42,29 @@ export async function POST(request: Request) {
 
     if (info.status === "authorized") {
       // único evento que realmente confirma a assinatura — libera o acesso.
+      // trial_termina_em é zerado aqui: a partir de agora o acesso depende
+      // só do status pago, não faz mais sentido manter a rede de segurança
+      // do trial (ver dentroDoTrial em src/lib/planos.ts).
       await admin.from("assinaturas").upsert({
         user_id: userId,
         plano,
         status: "ativa" satisfies StatusAssinatura,
+        trial_termina_em: null,
         proximo_vencimento: info.next_payment_date ?? null,
         mp_preapproval_id: preapprovalId,
         atualizado_em: new Date().toISOString(),
       });
       await admin.from("perfis").update({ status: "ativo" }).eq("user_id", userId);
     } else if (info.status === "paused" || info.status === "cancelled") {
-      // só derruba o acesso se essa assinatura já estava DE FATO ativa —
-      // uma PreApproval "pending" cancelada/pausada antes de ser autorizada
-      // (ex.: cliente abriu o checkout e não terminou) nunca chegou a
-      // liberar nada, então não deve tirar quem ainda está no trial.
+      // só derruba o acesso se essa assinatura já estava DE FATO ativa E o
+      // trial (se sobrou algum resquício) já venceu — uma PreApproval
+      // "pending" cancelada/pausada antes de ser autorizada (ex.: cliente
+      // abriu o checkout e não terminou) nunca chegou a liberar nada, então
+      // não deve tirar quem ainda está no trial.
       const { data: atual } = await admin.from("assinaturas")
-        .select("status").eq("user_id", userId).maybeSingle();
-      if (atual?.status === "ativa") {
+        .select("status, trial_termina_em").eq("user_id", userId).maybeSingle();
+      const aindaNoTrial = atual?.trial_termina_em && new Date(atual.trial_termina_em) > new Date();
+      if (atual?.status === "ativa" && !aindaNoTrial) {
         const status: StatusAssinatura = info.status === "paused" ? "atrasada" : "cancelada";
         await admin.from("assinaturas").update({
           status, mp_preapproval_id: preapprovalId, atualizado_em: new Date().toISOString(),
