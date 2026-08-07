@@ -7,6 +7,7 @@ import { analisarNota, importarNota, type PreviewNota } from "@/app/(app)/notas-
 import type { ItemNota, FormaPagamento } from "@/lib/notaFiscal";
 import { parseValor } from "@/lib/format";
 import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
+import { CampoArquivo } from "@/components/layout/CampoArquivo";
 
 type ItemEditavel = ItemNota & { chave: number };
 let proximaChave = 0;
@@ -134,11 +135,9 @@ export function ModalImportarNota({ onFechar, categorias, bloquearPadrao }: {
                 <>
                   <label className="label" htmlFor="arquivo-nota">Arquivo PDF da Nota Fiscal</label>
                   <div className="flex gap-2">
-                    <input id="arquivo-nota" type="file" accept=".pdf"
-                      className="campo leading-[2.75rem] file:mr-3 file:h-8 file:align-middle file:px-3 file:rounded-lg
-                                 file:border file:border-linha file:bg-papel file:text-xs file:font-medium file:text-tinta
-                                 file:cursor-pointer file:transition hover:file:bg-linha/40"
-                      onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+                    <div className="flex-1">
+                      <CampoArquivo id="arquivo-nota" label="Escolher arquivo" accept=".pdf" onChange={setArquivo} />
+                    </div>
                     <button type="button" className="btn shrink-0" onClick={processar} disabled={pendente}>
                       {pendente ? "Processando..." : "Processar"}
                     </button>

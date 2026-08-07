@@ -29,6 +29,7 @@ export function FormularioEsqueciSenha() {
   async function enviarEmail(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+    if (!email.trim()) { setErro("Preencha o e-mail."); return; }
     setCarregando(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email);
     setCarregando(false);
@@ -64,7 +65,7 @@ export function FormularioEsqueciSenha() {
 
   if (etapa === "email") {
     return (
-      <form onSubmit={enviarEmail} className="space-y-4">
+      <form onSubmit={enviarEmail} noValidate className="space-y-4">
         <div>
           <label className="label" htmlFor="email">E-mail</label>
           <input id="email" type="email" required autoComplete="email" className="campo"

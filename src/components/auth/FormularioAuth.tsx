@@ -56,6 +56,8 @@ export function FormularioAuth({ modo }: { modo: "entrar" | "criar" }) {
     e.preventDefault();
     setErro(null); setAviso(null);
 
+    if (!email.trim()) { setErro("Preencha o e-mail."); return; }
+
     if (modo === "criar") {
       const problema = validarSenha(senha);
       if (problema) { setErro("Sua senha ainda não atende a todos os requisitos abaixo."); return; }
@@ -103,7 +105,7 @@ export function FormularioAuth({ modo }: { modo: "entrar" | "criar" }) {
   // }
 
   return (
-    <form onSubmit={enviar} className="space-y-4">
+    <form onSubmit={enviar} noValidate className="space-y-4">
       <div>
         <label className="label" htmlFor="email">E-mail</label>
         <input id="email" type="email" required autoComplete="email" className="campo"

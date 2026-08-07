@@ -5,6 +5,7 @@ import { Upload, Check } from "lucide-react";
 import { analisarExtrato, importarLancamentos, type TransacaoParaRevisao } from "@/app/(app)/lancamentos/importar/acoes";
 import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
 import { brl, dataBR } from "@/lib/format";
+import { CampoArquivo } from "@/components/layout/CampoArquivo";
 
 type LinhaRevisao = TransacaoParaRevisao & { incluir: boolean; categoriaId: string; pago: boolean };
 
@@ -81,11 +82,7 @@ export function ImportarExtrato({ categorias, bloquearPadrao }: { categorias: Ca
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-64">
             <label className="label" htmlFor="arquivo-extrato">Arquivo (.ofx ou .csv)</label>
-            <input id="arquivo-extrato" type="file" accept=".ofx,.csv"
-              className="campo leading-[2.75rem] file:mr-3 file:h-8 file:align-middle file:px-3 file:rounded-lg
-                         file:border file:border-linha file:bg-papel file:text-xs file:font-medium file:text-tinta
-                         file:cursor-pointer file:transition hover:file:bg-linha/40"
-              onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+            <CampoArquivo id="arquivo-extrato" label="Escolher arquivo" accept=".ofx,.csv" onChange={setArquivo} />
           </div>
           <button type="button" className="btn" onClick={analisar} disabled={pendente}>
             <Upload size={16} /> {pendente ? "Analisando..." : "Analisar arquivo"}
