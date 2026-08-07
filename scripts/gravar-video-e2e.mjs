@@ -1,6 +1,8 @@
 // Grava UM vídeo único percorrendo os mesmos cenários cobertos pela suíte
-// e2e (src/e2e/*.spec.ts). Não substitui os testes automatizados — é só
-// para gerar material de demonstração (ex.: vídeo para divulgação).
+// e2e (src/e2e/*.spec.ts), incluindo a Fase 2 (Configurações em abas,
+// Simulador de Empréstimo, Notas Fiscais). Não substitui os testes
+// automatizados — é só para gerar material de demonstração (ex.: vídeo
+// para divulgação).
 //
 // Uso: node scripts/gravar-video-e2e.mjs
 // Pré-requisito: o app precisa estar rodando em http://localhost:3000
@@ -190,6 +192,51 @@ async function main() {
     await passo("Confirmando a importação");
     await page.click('button:has-text("Confirmar importação")');
     await pausa(1200);
+
+    // ---------- 5d. Simulador de Empréstimo ----------
+    await passo("Indo para o Simulador de Empréstimo");
+    await page.goto(`${BASE_URL}/emprestimos`, { waitUntil: "networkidle" });
+    await pausa(900);
+
+    await passo("Escolhendo o tipo 'Peguei emprestado' e preenchendo os dados");
+    await page.click('input[name="tipo"] >> nth=1');
+    await page.fill("#emp-nome", "Banco Exemplo");
+    await page.fill("#emp-valor", "3.000,00");
+    await page.fill("#emp-prazo", "12");
+    await page.fill("#emp-taxa", "2");
+    await pausa(700);
+
+    await passo("Calculando a parcela pela tabela Price");
+    await page.click('button:has-text("Calcular Empréstimo")');
+    await pausa(1200);
+
+    await passo("Salvando o empréstimo e conferindo na lista");
+    await page.click('button:has-text("Salvar empréstimo")');
+    await pausa(900);
+    await page.click('button:has-text("Empréstimos")');
+    await pausa(1200);
+
+    // ---------- 5e. Notas Fiscais ----------
+    await passo("Indo para Notas Fiscais e abrindo o modal de importação");
+    await page.goto(`${BASE_URL}/notas-fiscais`, { waitUntil: "networkidle" });
+    await pausa(900);
+    await page.click('button:has-text("Importar Nota Fiscal")');
+    await pausa(1200);
+    await page.keyboard.press("Escape").catch(() => {});
+    await pausa(500);
+
+    // ---------- 5f. Configurações (Fase 2: abas, trial, Base Zero) ----------
+    await passo("Indo para Configurações — aba Meu perfil (troca de senha + plano/trial)");
+    await page.goto(`${BASE_URL}/configuracoes`, { waitUntil: "networkidle" });
+    await pausa(1400);
+
+    await passo("Abrindo a aba Modelos — Orçamento Base Zero (Beta) ao lado do 50/30/20");
+    await page.click('button:has-text("Modelos")');
+    await pausa(1400);
+
+    await passo("Abrindo a aba Menu — customização dos itens do menu lateral");
+    await page.click('button:has-text("Menu")');
+    await pausa(1400);
 
     // ---------- 6. Dashboard ----------
     await passo("Voltando ao Dashboard — trilho, gráficos e o alerta de gasto fora do padrão em Petshop");

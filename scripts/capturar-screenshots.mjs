@@ -1,7 +1,9 @@
 // Cria uma conta de demonstração com dados de exemplo e tira um print de
 // tela cheia de cada aba principal do app — pra material de divulgação
-// (LinkedIn/Instagram). Não sobrescreve capturas anteriores: cada rodada
-// salva numa subpasta com timestamp.
+// (LinkedIn/Instagram). Cobre a Fase 2 inteira: Configurações em abas
+// (Meu perfil/Modelos/Menu), Simulador de Empréstimo e Notas Fiscais.
+// Não sobrescreve capturas anteriores: cada rodada salva numa subpasta
+// com timestamp.
 //
 // Uso: node scripts/capturar-screenshots.mjs
 // Pré-requisito: o app rodando em http://localhost:3000 (npm run start)
@@ -116,14 +118,38 @@ async function main() {
   await pausa(800);
   await capturar("importar-extrato");
 
+  // simulador de empréstimo — simula e salva um empréstimo pra mostrar a lista com dado real
+  await page.goto(`${BASE_URL}/emprestimos`, { waitUntil: "networkidle" });
+  await page.fill("#emp-nome", "João");
+  await page.fill("#emp-valor", "3.000,00");
+  await page.fill("#emp-prazo", "12");
+  await page.fill("#emp-taxa", "2");
+  await page.click('button:has-text("Calcular Empréstimo")');
+  await pausa(500);
+  await page.click('button:has-text("Salvar empréstimo")');
+  await pausa(700);
+  await page.click('button:has-text("Empréstimos")');
+  await pausa(500);
+  await capturar("emprestimos");
+
+  // notas fiscais — painel principal (sem depender de um PDF real pro print)
+  await page.goto(`${BASE_URL}/notas-fiscais`, { waitUntil: "networkidle" });
+  await capturar("notas-fiscais");
+
   // dashboard (por último nos dados, primeiro na tela pra tirar o print bonito)
   await page.goto(`${BASE_URL}/dashboard`, { waitUntil: "networkidle" });
   await pausa(600);
   await capturar("dashboard");
 
-  // configurações
+  // configurações — as três abas (Meu perfil mostra o card de plano/trial)
   await page.goto(`${BASE_URL}/configuracoes`, { waitUntil: "networkidle" });
   await capturar("configuracoes");
+  await page.click('button:has-text("Modelos")');
+  await pausa(500);
+  await capturar("configuracoes-modelos");
+  await page.click('button:has-text("Menu")');
+  await pausa(500);
+  await capturar("configuracoes-menu");
 
   await browser.close();
   console.log("\nCapturas salvas em:", pastaSaida);

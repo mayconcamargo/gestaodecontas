@@ -37,26 +37,40 @@ export async function POST(request: Request) {
     const userId = info.external_reference;
     if (!userId) return NextResponse.json({ ok: true });
 
-    const plano: Plano = info.auto_recurring?.frequency === 1 ? "mensal" : "anual";
-    const status: StatusAssinatura =
-      info.status === "authorized" ? "ativa"
-      : info.status === "paused" ? "atrasada"
-      : info.status === "cancelled" ? "cancelada"
-      : "pendente";
-
     const admin = criarClienteAdmin();
-    await admin.from("assinaturas").upsert({
-      user_id: userId,
-      plano,
-      status,
-      proximo_vencimento: info.next_payment_date ?? null,
-      mp_preapproval_id: preapprovalId,
-      atualizado_em: new Date().toISOString(),
-    });
+    const plano: Plano = info.auto_recurring?.frequency === 1 ? "mensal" : "anual";
 
-    // reflete o resultado em `perfis.status` na hora — não espera o próximo
-    // carregamento de página pra liberar (ou travar) o acesso.
-    await admin.from("perfis").update({ status: status === "ativa" ? "ativo" : "inativo" }).eq("user_id", userId);
+    if (info.status === "authorized") {
+      // único evento que realmente confirma a assinatura — libera o acesso.
+      await admin.from("assinaturas").upsert({
+        user_id: userId,
+        plano,
+        status: "ativa" satisfies StatusAssinatura,
+        proximo_vencimento: info.next_payment_date ?? null,
+        mp_preapproval_id: preapprovalId,
+        atualizado_em: new Date().toISOString(),
+      });
+      await admin.from("perfis").update({ status: "ativo" }).eq("user_id", userId);
+    } else if (info.status === "paused" || info.status === "cancelled") {
+      // só derruba o acesso se essa assinatura já estava DE FATO ativa —
+      // uma PreApproval "pending" cancelada/pausada antes de ser autorizada
+      // (ex.: cliente abriu o checkout e não terminou) nunca chegou a
+      // liberar nada, então não deve tirar quem ainda está no trial.
+      const { data: atual } = await admin.from("assinaturas")
+        .select("status").eq("user_id", userId).maybeSingle();
+      if (atual?.status === "ativa") {
+        const status: StatusAssinatura = info.status === "paused" ? "atrasada" : "cancelada";
+        await admin.from("assinaturas").update({
+          status, mp_preapproval_id: preapprovalId, atualizado_em: new Date().toISOString(),
+        }).eq("user_id", userId);
+        await admin.from("perfis").update({ status: "inativo" }).eq("user_id", userId);
+      }
+    }
+    // status "pending" (assinatura criada, aguardando o pagador completar o
+    // checkout) é o estado inicial de TODA PreApproval nova — não é um
+    // evento de negócio, só ruído. Ignorado de propósito: não mexe em
+    // plano/status/perfis, senão qualquer clique em "Assinar" sem finalizar
+    // derruba quem ainda está no trial.
 
     return NextResponse.json({ ok: true });
   } catch (err) {
