@@ -1,16 +1,16 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { criarCheckoutPro } from "@/app/(app)/configuracoes/pagamento";
+import { criarAssinatura } from "@/app/(app)/configuracoes/pagamento";
 
-export function BotaoUpgrade() {
+export function BotaoAssinar({ periodo, rotulo }: { periodo: "mensal" | "anual"; rotulo: string }) {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, iniciar] = useTransition();
 
   function assinar() {
     setErro(null);
     iniciar(async () => {
-      const r = await criarCheckoutPro();
+      const r = await criarAssinatura(periodo);
       if (r.erro) { setErro(r.erro); return; }
       if (r.url) window.location.href = r.url;
     });
@@ -18,8 +18,8 @@ export function BotaoUpgrade() {
 
   return (
     <div>
-      <button type="button" className="btn-pro w-full sm:w-auto" onClick={assinar} disabled={carregando}>
-        {carregando ? "Abrindo checkout..." : "Fazer upgrade"}
+      <button type="button" className="btn-pro w-full" onClick={assinar} disabled={carregando}>
+        {carregando ? "Abrindo checkout..." : rotulo}
       </button>
       {erro && <p className="text-sm text-alerta mt-2">{erro}</p>}
     </div>

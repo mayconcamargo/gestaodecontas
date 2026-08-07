@@ -3,9 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { parseValor } from "@/lib/format";
-import { podeCriarReceita } from "@/lib/planos";
+import { garantirAcesso } from "@/lib/planos";
 
 export async function criarReceita(formData: FormData) {
+  const permitido = await garantirAcesso();
+  if (!permitido.ok) return { erro: permitido.mensagem };
+
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
@@ -14,8 +17,6 @@ export async function criarReceita(formData: FormData) {
   if (!(valor >= 0)) return { erro: "Valor inválido." };
 
   const mes = String(formData.get("mes"));
-  const permitido = await podeCriarReceita(mes);
-  if (!permitido.ok) return { erro: permitido.mensagem };
 
   const { error } = await supabase.from("receitas").insert({
     user_id: user.id,

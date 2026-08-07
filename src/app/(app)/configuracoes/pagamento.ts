@@ -1,15 +1,20 @@
 "use server";
 
-import { MercadoPagoConfig, Preference } from "mercadopago";
+import { MercadoPagoConfig, PreApproval } from "mercadopago";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { PRECO_PRO } from "@/lib/planos";
+import { PRECOS } from "@/lib/types";
 
 function siteUrl() {
   return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 }
 
-/** Cria a preferência de pagamento único no Mercado Pago e devolve a URL de checkout. */
-export async function criarCheckoutPro() {
+const FREQUENCIA = {
+  mensal: { frequency: 1, frequency_type: "months" as const },
+  anual: { frequency: 12, frequency_type: "months" as const },
+};
+
+/** Cria a assinatura recorrente (mensal ou anual) no Mercado Pago (PreApproval) e devolve a URL de checkout. */
+export async function criarAssinatura(periodo: "mensal" | "anual") {
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
@@ -18,40 +23,28 @@ export async function criarCheckoutPro() {
   if (!accessToken) return { erro: "Pagamento ainda não configurado neste ambiente." };
 
   const client = new MercadoPagoConfig({ accessToken });
-  const preference = new Preference(client);
+  const preapproval = new PreApproval(client);
 
   try {
-    const resultado = await preference.create({
+    const resultado = await preapproval.create({
       body: {
-        items: [
-          {
-            id: "camfinx-pro-vitalicio",
-            title: "CamFinx Pro — acesso vitalício",
-            description: "Pagamento único, sem mensalidade. Categorias e lançamentos sem limite, para sempre.",
-            quantity: 1,
-            unit_price: PRECO_PRO,
-            currency_id: "BRL",
-          },
-        ],
+        reason: periodo === "mensal" ? "CamFinx — plano mensal" : "CamFinx — plano anual",
         external_reference: user.id,
-        payer: { email: user.email! },
-        back_urls: {
-          success: `${siteUrl()}/configuracoes?pagamento=sucesso`,
-          pending: `${siteUrl()}/configuracoes?pagamento=pendente`,
-          failure: `${siteUrl()}/configuracoes?pagamento=falha`,
+        payer_email: user.email!,
+        auto_recurring: {
+          ...FREQUENCIA[periodo],
+          transaction_amount: PRECOS[periodo].promocional,
+          currency_id: "BRL",
         },
-        // o Mercado Pago só aceita auto_return quando back_urls.success é uma
-        // URL pública em https — em localhost/dev isso quebra a criação da
-        // preferência, então só ligamos em produção.
-        ...(siteUrl().startsWith("https://") ? { auto_return: "approved" as const } : {}),
-        binary_mode: true,
+        back_url: `${siteUrl()}/configuracoes?assinatura=sucesso`,
+        status: "pending",
       },
     });
 
-    if (!resultado.init_point) return { erro: "Não foi possível iniciar o pagamento." };
+    if (!resultado.init_point) return { erro: "Não foi possível iniciar a assinatura." };
     return { url: resultado.init_point };
   } catch (err) {
-    console.error("Erro ao criar preferência de pagamento no Mercado Pago:", err);
-    return { erro: "Não foi possível iniciar o pagamento. Tente novamente em instantes." };
+    console.error("Erro ao criar assinatura no Mercado Pago:", err);
+    return { erro: "Não foi possível iniciar a assinatura. Tente novamente em instantes." };
   }
 }

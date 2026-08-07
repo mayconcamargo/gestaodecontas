@@ -47,3 +47,11 @@ export const dataBR = (iso: string) => {
   const [a, m, d] = iso.split("-");
   return `${d}/${m}/${a}`;
 };
+
+/** Soma N meses a uma data "YYYY-MM-DD" (não "YYYY-MM"), mantendo o dia (ou o último dia do mês, se não existir). */
+export function somarMesesData(dataIso: string, meses: number): string {
+  const [ano, mes, dia] = dataIso.split("-").map(Number);
+  const d = new Date(ano, mes - 1 + meses, dia);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  LayoutDashboard, ListPlus, Tags, Repeat, Wallet, Settings, LogOut,
+  LayoutDashboard, ListPlus, Tags, Repeat, Wallet, Calculator, FileText, Settings, LogOut,
 } from "lucide-react";
 import { sair } from "@/app/(app)/sessao";
 
@@ -14,13 +14,16 @@ const ITENS = [
   { href: "/categorias", nome: "Categorias", Icone: Tags },
   { href: "/fixas", nome: "Contas fixas", Icone: Repeat },
   { href: "/renda", nome: "Renda", Icone: Wallet },
+  { href: "/emprestimos", nome: "Empréstimos", Icone: Calculator },
+  { href: "/notas-fiscais", nome: "Notas Fiscais", Icone: FileText },
   { href: "/configuracoes", nome: "Configurações", Icone: Settings },
 ];
 
-export function BarraLateral({ email }: { email: string }) {
+export function BarraLateral({ email, itensOcultos = [] }: { email: string; itensOcultos?: string[] }) {
   const caminho = usePathname();
   const mes = useSearchParams().get("mes");
   const comMes = (href: string) => (mes ? `${href}?mes=${mes}` : href);
+  const itens = ITENS.filter((i) => i.href === "/configuracoes" || !itensOcultos.includes(i.href));
 
   return (
     <aside className="lg:h-screen lg:sticky lg:top-0 bg-tinta text-white flex lg:flex-col gap-1 p-3 lg:p-5 overflow-x-auto">
@@ -29,7 +32,7 @@ export function BarraLateral({ email }: { email: string }) {
       </Link>
 
       <nav className="flex lg:flex-col gap-1 flex-1">
-        {ITENS.map(({ href, nome, Icone }) => {
+        {itens.map(({ href, nome, Icone }) => {
           const ativo = caminho.startsWith(href);
           return (
             <Link key={href} href={comMes(href)}

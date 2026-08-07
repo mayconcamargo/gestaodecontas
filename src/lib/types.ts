@@ -2,11 +2,27 @@ export type Bucket = "necessidade" | "desejo" | "prioridade";
 
 export type Categoria = { id: string; nome: string; bucket: Bucket; cor: string; padrao?: boolean };
 
-export type Plano = "gratis" | "pro";
+export type Plano = "trial" | "mensal" | "anual";
+export type StatusAssinatura = "ativa" | "pendente" | "cancelada" | "atrasada";
+export type StatusConta = "ativo" | "inativo";
 
 export type Assinatura = {
   plano: Plano;
-  status: "ativa" | "pendente" | "cancelada" | "atrasada";
+  status: StatusAssinatura;
+  trial_termina_em: string | null;
+  proximo_vencimento: string | null;
+};
+
+/** Preços por período: valor promocional atual e valor de tabela (riscado na UI). */
+export const PRECOS = {
+  mensal: { promocional: 29.9, tabela: 35.9 },
+  anual: { promocional: 99.9, tabela: 199.9 },
+} as const;
+
+export const ROTULO_PLANO: Record<Plano, string> = {
+  trial: "Trial",
+  mensal: "Mensal",
+  anual: "Anual",
 };
 
 export type Receita = {
@@ -26,8 +42,55 @@ export type Lancamento = {
   fitid?: string | null;
 };
 
+export type ModeloOrcamento = "50-30-20" | "base-zero";
+
 export type Config = {
   pct_necessidades: number; pct_desejos: number; pct_prioridades: number;
+  modelo_orcamento: ModeloOrcamento;
+  menu_itens_ocultos: string[];
+};
+
+export const ROTULO_MODELO: Record<ModeloOrcamento, { nome: string; descricao: string }> = {
+  "50-30-20": {
+    nome: "Método 50/30/20",
+    descricao: "Divide a renda em 50% necessidades, 30% desejos e 20% prioridades financeiras.",
+  },
+  "base-zero": {
+    nome: "Orçamento Base Zero",
+    descricao: "Cada real da renda ganha uma categoria de destino, até o saldo planejado fechar em zero.",
+  },
+};
+
+export type MetaCategoria = { id: string; categoria_id: string; valor_planejado: number; categorias?: Categoria | null };
+
+export type TipoEmprestimo = "emprestei" | "peguei_emprestado";
+
+export const ROTULO_TIPO_EMPRESTIMO: Record<TipoEmprestimo, { rotulo: string; rotuloNome: string }> = {
+  emprestei: { rotulo: "Emprestei", rotuloNome: "Nome (pra quem emprestei)" },
+  peguei_emprestado: { rotulo: "Peguei emprestado", rotuloNome: "Nome (de quem peguei emprestado)" },
+};
+
+export type Emprestimo = {
+  id: string; nome: string; tipo: TipoEmprestimo; valor: number; data_inicio: string; prazo_meses: number;
+  taxa_mensal: number; valor_prestacao: number; ativo: boolean;
+};
+
+export type ParcelaEmprestimo = {
+  id: string; emprestimo_id: string; numero: number; data_vencimento: string;
+  valor_parcela: number; valor_juros: number; valor_principal: number; saldo_devedor: number;
+  pago: boolean; data_pagamento: string | null;
+  emprestimos?: { nome: string } | null;
+};
+
+export type NotaFiscal = {
+  id: string; nome_arquivo: string; estabelecimento: string | null;
+  data_compra: string | null; valor_total: number | null; criado_em: string;
+};
+
+export type ProdutoNota = {
+  id: string; nota_fiscal_id: string; nome_produto: string;
+  quantidade: number; valor_unitario: number; valor_total: number;
+  notas_fiscais?: { estabelecimento: string | null; data_compra: string | null } | null;
 };
 
 export const BUCKETS: Bucket[] = ["necessidade", "desejo", "prioridade"];

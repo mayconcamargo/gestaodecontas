@@ -12,7 +12,7 @@ test.describe("PWA — instalabilidade", () => {
 
     const { status, corpo } = await pwa.buscarManifest();
     expect(status).toBe(200);
-    expect(corpo.name).toBe("CamFinx — Método 50-30-20");
+    expect(corpo.name).toBe("CamFinx — Finanças Pessoais");
     expect(corpo.short_name).toBe("CamFinx");
     expect(corpo.display).toBe("standalone");
     expect(corpo.start_url).toBe("/dashboard");

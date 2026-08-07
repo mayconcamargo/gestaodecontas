@@ -8,12 +8,30 @@ create table if not exists public.perfis (
   criado_em  timestamptz not null default now()
 );
 
+-- status geral de acesso à conta. Só o servidor escreve aqui (gatilho,
+-- webhook de pagamento com service role, e a própria conta só pode se
+-- auto-desativar quando o trial vence — nunca se reativar sozinha, ver
+-- policy "auto_desativar" mais abaixo). Reflete se a conta tem trial ou
+-- assinatura em dia: sem contrato válido = inativo = todos os módulos
+-- bloqueados, só a tela de contratar plano funciona.
+alter table public.perfis add column if not exists status text not null default 'ativo';
+alter table public.perfis drop constraint if exists perfis_status_check;
+alter table public.perfis add constraint perfis_status_check check (status in ('ativo', 'inativo'));
+
 create table if not exists public.configuracoes (
   user_id           uuid primary key references auth.users(id) on delete cascade,
   pct_necessidades  numeric(5,2) not null default 50,
   pct_desejos       numeric(5,2) not null default 30,
   pct_prioridades   numeric(5,2) not null default 20
 );
+
+-- migração: qual modelo de orçamento a conta usa, e quais itens do menu
+-- lateral o usuário escolheu esconder (customização da navegação).
+alter table public.configuracoes add column if not exists modelo_orcamento text not null default '50-30-20';
+alter table public.configuracoes drop constraint if exists configuracoes_modelo_orcamento_check;
+alter table public.configuracoes add constraint configuracoes_modelo_orcamento_check
+  check (modelo_orcamento in ('50-30-20', 'base-zero'));
+alter table public.configuracoes add column if not exists menu_itens_ocultos text[] not null default '{}';
 
 create table if not exists public.categorias (
   id         uuid primary key default gen_random_uuid(),
@@ -26,22 +44,34 @@ create table if not exists public.categorias (
   unique (user_id, nome)
 );
 
--- assinatura/plano de cada conta (grátis por padrão, pro = pagamento único e
--- vitalício confirmado no Mercado Pago). Só o gatilho (novo cadastro) e o
--- webhook de pagamento (via service role) escrevem aqui — o cliente só lê a
--- própria linha.
+-- assinatura/plano de cada conta: nasce em trial de 30 dias, depois precisa
+-- de assinatura mensal ou anual recorrente (Mercado Pago PreApproval) pra
+-- continuar com acesso. Só o gatilho (novo cadastro) e o webhook de
+-- pagamento (via service role) escrevem aqui — o cliente só lê a própria
+-- linha.
 create table if not exists public.assinaturas (
-  user_id        uuid primary key references auth.users(id) on delete cascade,
-  plano          text not null default 'gratis' check (plano in ('gratis','pro')),
-  status         text not null default 'ativa' check (status in ('ativa','pendente','cancelada','atrasada')),
-  mp_payment_id  text,
-  atualizado_em  timestamptz not null default now()
+  user_id             uuid primary key references auth.users(id) on delete cascade,
+  plano               text not null default 'trial' check (plano in ('trial','mensal','anual')),
+  status              text not null default 'ativa' check (status in ('ativa','pendente','cancelada','atrasada')),
+  trial_termina_em    timestamptz,
+  proximo_vencimento  timestamptz,
+  mp_payment_id       text,
+  mp_preapproval_id   text,
+  atualizado_em       timestamptz not null default now()
 );
 
--- migração: a assinatura deixou de ser recorrente (PreApproval) e virou
--- pagamento único vitalício (Preference/Checkout Pro) — coluna nova,
--- não mexe na antiga mp_preapproval_id caso ainda exista.
+-- migração: modelo anterior era "grátis" vitalício vs "pro" pago uma vez
+-- (Preference/Checkout Pro). Virou trial de 30 dias + assinatura recorrente
+-- mensal/anual (PreApproval) — troca as colunas e a constraint de `plano`.
 alter table public.assinaturas add column if not exists mp_payment_id text;
+alter table public.assinaturas add column if not exists mp_preapproval_id text;
+alter table public.assinaturas add column if not exists trial_termina_em timestamptz;
+alter table public.assinaturas add column if not exists proximo_vencimento timestamptz;
+alter table public.assinaturas drop constraint if exists assinaturas_plano_check;
+update public.assinaturas set plano = 'trial' where plano = 'gratis';
+update public.assinaturas set plano = 'anual' where plano = 'pro';
+alter table public.assinaturas alter column plano set default 'trial';
+alter table public.assinaturas add constraint assinaturas_plano_check check (plano in ('trial','mensal','anual'));
 
 create table if not exists public.receitas (
   id          uuid primary key default gen_random_uuid(),
@@ -95,6 +125,93 @@ create unique index if not exists lancamentos_fixa_mes_idx
   on public.lancamentos (despesa_fixa_id, (extract(year from data)), (extract(month from data)))
   where despesa_fixa_id is not null;
 
+-- alocação de renda por categoria pro modelo "Orçamento Base Zero" — cada
+-- categoria recebe um valor planejado; a soma deve fechar com a renda do mês
+-- (essa é a regra do método: saldo final planejado é sempre zero).
+create table if not exists public.metas_categoria (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  categoria_id    uuid not null references public.categorias(id) on delete cascade,
+  valor_planejado numeric(12,2) not null default 0 check (valor_planejado >= 0),
+  criado_em       timestamptz not null default now(),
+  unique (user_id, categoria_id)
+);
+
+-- Simulador de empréstimo — dinheiro que o usuário emprestou pra alguém e
+-- está acompanhando o recebimento de volta (perspectiva de quem empresta,
+-- não de quem toma o empréstimo). Tabela Price (parcela fixa, juros
+-- compostos): dado valor + prazo + (taxa OU parcela), calcula o resto.
+create table if not exists public.emprestimos (
+  id               uuid primary key default gen_random_uuid(),
+  user_id          uuid not null references auth.users(id) on delete cascade,
+  nome             text not null,
+  tipo             text not null default 'emprestei' check (tipo in ('emprestei','peguei_emprestado')),
+  valor            numeric(12,2) not null check (valor > 0),
+  data_inicio      date not null,
+  prazo_meses      int not null check (prazo_meses > 0),
+  taxa_mensal      numeric(7,4) not null check (taxa_mensal >= 0), -- % ao mês, sempre resolvida (mesmo no modo "definir parcela")
+  valor_prestacao  numeric(12,2) not null check (valor_prestacao > 0),
+  ativo            boolean not null default true,
+  criado_em        timestamptz not null default now()
+);
+
+-- migração: dá pra registrar tanto o que EU emprestei pra alguém quanto o
+-- que EU peguei emprestado (de alguém ou de uma instituição).
+alter table public.emprestimos add column if not exists tipo text not null default 'emprestei';
+alter table public.emprestimos drop constraint if exists emprestimos_tipo_check;
+alter table public.emprestimos add constraint emprestimos_tipo_check check (tipo in ('emprestei','peguei_emprestado'));
+
+-- uma linha por parcela — gerada de uma vez ao criar o empréstimo (tabela de
+-- amortização não muda depois, só o campo "pago" de cada parcela).
+create table if not exists public.parcelas_emprestimo (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  emprestimo_id   uuid not null references public.emprestimos(id) on delete cascade,
+  numero          int not null check (numero > 0),
+  data_vencimento date not null,
+  valor_parcela   numeric(12,2) not null,
+  valor_juros     numeric(12,2) not null,
+  valor_principal numeric(12,2) not null,
+  saldo_devedor   numeric(12,2) not null,
+  pago            boolean not null default false,
+  data_pagamento  date,
+  criado_em       timestamptz not null default now(),
+  unique (emprestimo_id, numero)
+);
+
+create index if not exists parcelas_emprestimo_user_idx on public.parcelas_emprestimo (user_id, data_vencimento);
+
+-- Notas fiscais importadas (upload de PDF de NFC-e/NF-e) — extração de
+-- produtos e preços é "melhor esforço" via texto do PDF, sempre revisada
+-- pelo usuário antes de salvar (mesmo padrão da importação de extrato).
+create table if not exists public.notas_fiscais (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  nome_arquivo    text not null,
+  estabelecimento text,
+  data_compra     date,
+  valor_total     numeric(12,2),
+  criado_em       timestamptz not null default now()
+);
+
+create table if not exists public.produtos_nota (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null references auth.users(id) on delete cascade,
+  nota_fiscal_id uuid not null references public.notas_fiscais(id) on delete cascade,
+  nome_produto   text not null,
+  quantidade     numeric(12,3) not null default 1 check (quantidade > 0),
+  valor_unitario numeric(12,2) not null check (valor_unitario >= 0),
+  valor_total    numeric(12,2) not null check (valor_total >= 0),
+  criado_em      timestamptz not null default now()
+);
+
+create index if not exists produtos_nota_user_nome_idx on public.produtos_nota (user_id, nome_produto);
+
+-- migração: link opcional de um lançamento pra nota fiscal que o gerou (à
+-- vista = 1 lançamento; parcelado = N lançamentos, um por mês) — nulo pra
+-- todo lançamento que não veio de importação de nota.
+alter table public.lancamentos add column if not exists nota_fiscal_id uuid references public.notas_fiscais(id) on delete set null;
+
 -- ---------- Cada usuário só enxerga o que é dele ----------
 
 alter table public.configuracoes  enable row level security;
@@ -103,11 +220,16 @@ alter table public.receitas       enable row level security;
 alter table public.despesas_fixas enable row level security;
 alter table public.lancamentos    enable row level security;
 alter table public.assinaturas    enable row level security;
+alter table public.metas_categoria enable row level security;
+alter table public.emprestimos enable row level security;
+alter table public.parcelas_emprestimo enable row level security;
+alter table public.notas_fiscais enable row level security;
+alter table public.produtos_nota enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['configuracoes','categorias','receitas','despesas_fixas','lancamentos'] loop
+  foreach t in array array['configuracoes','categorias','receitas','despesas_fixas','lancamentos','metas_categoria','emprestimos','parcelas_emprestimo','notas_fiscais','produtos_nota'] loop
     execute format('drop policy if exists "dono" on public.%I', t);
     execute format(
       'create policy "dono" on public.%I for all to authenticated
@@ -123,6 +245,16 @@ alter table public.perfis enable row level security;
 drop policy if exists "leitura_geral" on public.perfis;
 create policy "leitura_geral" on public.perfis
   for select to authenticated using (true);
+
+-- a própria conta pode se auto-desativar quando o trial vence (checagem
+-- feita a cada carregamento do app, ver src/lib/planos.ts), mas o `check`
+-- só permite gravar 'inativo' — nunca 'ativo'. Reativar (trial renovado ou
+-- pagamento confirmado) só acontece via webhook, com service role.
+drop policy if exists "auto_desativar" on public.perfis;
+create policy "auto_desativar" on public.perfis
+  for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id and status = 'inativo');
 
 -- assinaturas: cada um só lê a própria linha; ninguém insere/edita pelo
 -- cliente (só o gatilho e o webhook de pagamento, ambos security definer /
@@ -140,7 +272,9 @@ begin
 
   insert into public.configuracoes (user_id) values (new.id) on conflict do nothing;
 
-  insert into public.assinaturas (user_id) values (new.id) on conflict do nothing;
+  insert into public.assinaturas (user_id, plano, status, trial_termina_em)
+    values (new.id, 'trial', 'ativa', now() + interval '30 days')
+    on conflict do nothing;
 
   insert into public.categorias (user_id, nome, bucket, cor, padrao) values
     (new.id, 'Moradia',               'necessidade', '#1F6FEB', true),
@@ -173,7 +307,11 @@ insert into public.perfis (user_id, email, criado_em)
   select id, email, created_at from auth.users
   on conflict (user_id) do nothing;
 
--- backfill: toda conta existente ganha uma linha de assinatura (grátis por padrão)
+-- backfill: toda conta existente ganha uma linha de assinatura. NÃO seta
+-- trial_termina_em aqui de propósito — este arquivo é reexecutado a cada
+-- nova migração, e uma data fixa "a partir de agora" resetaria o trial de
+-- todo mundo pra sempre. Ver migração única em separado (rollout do novo
+-- modelo de cobrança) pra dar os 30 dias iniciais a quem já tem conta.
 insert into public.assinaturas (user_id)
   select id from auth.users
   on conflict (user_id) do nothing;

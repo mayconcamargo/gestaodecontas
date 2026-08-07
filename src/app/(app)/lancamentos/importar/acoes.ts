@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { podeLancarMais, podeUsarCategorias, podeImportarExtrato } from "@/lib/planos";
+import { garantirAcesso } from "@/lib/planos";
 import { parseExtrato } from "@/lib/extrato";
 
 const TAMANHO_MAXIMO = 5 * 1024 * 1024; // 5 MB
@@ -13,7 +13,7 @@ export type TransacaoParaRevisao = {
 
 /** Lê e interpreta o arquivo (OFX/CSV), mas não grava nada — só devolve as transações pra revisão. */
 export async function analisarExtrato(formData: FormData) {
-  const permitido = await podeImportarExtrato();
+  const permitido = await garantirAcesso();
   if (!permitido.ok) return { erro: permitido.mensagem };
 
   const arquivo = formData.get("arquivo");
@@ -46,7 +46,7 @@ export type ItemImportacao = {
 
 /** Grava os lançamentos revisados/categorizados — mesmas regras do lançamento manual (limite do plano, categoria padrão bloqueada). */
 export async function importarLancamentos(itens: ItemImportacao[]) {
-  const permitidoPlano = await podeImportarExtrato();
+  const permitidoPlano = await garantirAcesso();
   if (!permitidoPlano.ok) return { erro: permitidoPlano.mensagem };
 
   const supabase = await criarClienteServidor();
@@ -55,12 +55,6 @@ export async function importarLancamentos(itens: ItemImportacao[]) {
 
   const validos = itens.filter((i) => i.descricao.trim() && i.valor > 0 && i.categoria_id && i.data);
   if (!validos.length) return { erro: "Nenhum lançamento válido pra importar — confira se todas as linhas têm categoria escolhida." };
-
-  const limite = await podeLancarMais(validos.length);
-  if (!limite.ok) return { erro: limite.mensagem };
-
-  const permitido = await podeUsarCategorias(validos.map((i) => i.categoria_id));
-  if (!permitido.ok) return { erro: permitido.mensagem };
 
   const linhas = validos.map((i) => ({
     user_id: user.id,

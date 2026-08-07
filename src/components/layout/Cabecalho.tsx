@@ -7,7 +7,7 @@ export function Cabecalho({ titulo, descricao, mes, acao, voltarPara, beta }: {
   titulo: string; descricao: string; mes?: string; acao?: React.ReactNode; voltarPara?: string; beta?: boolean;
 }) {
   return (
-    <header className="flex flex-wrap gap-4 items-end justify-between mb-6">
+    <header className="flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:items-end justify-between mb-6">
       <div>
         {voltarPara && (
           <Link href={voltarPara}
@@ -21,7 +21,7 @@ export function Cabecalho({ titulo, descricao, mes, acao, voltarPara, beta }: {
         </div>
         <p className="text-sm text-fraco mt-1">{descricao}</p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {mes && <SeletorMes mes={mes} />}
         {acao}
       </div>

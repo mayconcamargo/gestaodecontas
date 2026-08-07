@@ -4,6 +4,7 @@ import type { Bucket, Categoria, Config, Lancamento, Receita } from "./types";
 
 const CONFIG_PADRAO: Config = {
   pct_necessidades: 50, pct_desejos: 30, pct_prioridades: 20,
+  modelo_orcamento: "50-30-20", menu_itens_ocultos: [],
 };
 
 export async function carregarMes(mes: string) {
@@ -17,7 +18,7 @@ export async function carregarMes(mes: string) {
       .order("data", { ascending: false }),
     supabase.from("receitas").select("*").lte("competencia", inicio),
     supabase.from("configuracoes")
-      .select("pct_necessidades, pct_desejos, pct_prioridades").maybeSingle(),
+      .select("pct_necessidades, pct_desejos, pct_prioridades, modelo_orcamento, menu_itens_ocultos").maybeSingle(),
     supabase.from("categorias").select("*").order("bucket").order("nome"),
   ]);
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { podeLancarMais, podeUsarCategorias } from "@/lib/planos";
+import { garantirAcesso } from "@/lib/planos";
 
 export type NovoLancamento = {
   data: string; descricao: string; valor: number;
@@ -10,6 +10,9 @@ export type NovoLancamento = {
 };
 
 export async function salvarLancamentos(itens: NovoLancamento[]) {
+  const limite = await garantirAcesso();
+  if (!limite.ok) return { erro: limite.mensagem };
+
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
@@ -19,12 +22,6 @@ export async function salvarLancamentos(itens: NovoLancamento[]) {
     .map((i) => ({ ...i, descricao: i.descricao.trim(), user_id: user.id, tipo: "variavel" as const }));
 
   if (!linhas.length) return { erro: "Preencha ao menos uma linha completa com um valor válido." };
-
-  const limite = await podeLancarMais(linhas.length);
-  if (!limite.ok) return { erro: limite.mensagem };
-
-  const permitido = await podeUsarCategorias(linhas.map((l) => l.categoria_id));
-  if (!permitido.ok) return { erro: permitido.mensagem };
 
   const { error } = await supabase.from("lancamentos").insert(linhas);
   if (error) return { erro: error.message };
@@ -42,9 +39,6 @@ export async function editarLancamento(id: string, dados: NovoLancamento) {
   if (!dados.descricao.trim() || !(dados.valor > 0) || !dados.categoria_id || !dados.data) {
     return { erro: "Preencha descrição, valor e categoria." };
   }
-
-  const permitido = await podeUsarCategorias([dados.categoria_id]);
-  if (!permitido.ok) return { erro: permitido.mensagem };
 
   const { error } = await supabase.from("lancamentos")
     .update({

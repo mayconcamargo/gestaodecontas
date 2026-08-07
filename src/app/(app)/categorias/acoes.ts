@@ -2,15 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { podeCriarCategoria } from "@/lib/planos";
+import { garantirAcesso } from "@/lib/planos";
 
 export async function criarCategoria(formData: FormData) {
+  const limite = await garantirAcesso();
+  if (!limite.ok) return { erro: limite.mensagem };
+
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
-
-  const limite = await podeCriarCategoria();
-  if (!limite.ok) return { erro: limite.mensagem };
 
   const { error } = await supabase.from("categorias").insert({
     user_id: user.id,

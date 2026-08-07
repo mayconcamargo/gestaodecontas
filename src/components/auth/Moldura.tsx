@@ -1,4 +1,11 @@
 import Image from "next/image";
+import { ListChecks, SlidersHorizontal, TrendingUp } from "lucide-react";
+
+const PROPOSTAS = [
+  { Icone: ListChecks, texto: "Lance seus gastos em minutos" },
+  { Icone: SlidersHorizontal, texto: "Escolha o método que faz sentido pra você" },
+  { Icone: TrendingUp, texto: "Acompanhe pra onde o dinheiro vai" },
+];
 
 export function Moldura({ titulo, subtitulo, children }: {
   titulo: string; subtitulo: string; children: React.ReactNode;
@@ -13,19 +20,14 @@ export function Moldura({ titulo, subtitulo, children }: {
             Seu salário<br />já tem dono.<br />
             <span className="text-white/50">Decida quem é.</span>
           </h1>
-          <div className="flex h-3 rounded-full overflow-hidden">
-            <span className="bg-necessidade" style={{ width: "50%" }} />
-            <span className="bg-desejo" style={{ width: "30%" }} />
-            <span className="bg-prioridade" style={{ width: "20%" }} />
-          </div>
-          <dl className="flex justify-center gap-8 text-sm">
-            {[["50%", "Necessidades"], ["30%", "Desejos"], ["20%", "Prioridades"]].map(([n, t]) => (
-              <div key={t}>
-                <dt className="num text-2xl">{n}</dt>
-                <dd className="text-white/60">{t}</dd>
-              </div>
+          <ul className="space-y-3 text-left">
+            {PROPOSTAS.map(({ Icone, texto }) => (
+              <li key={texto} className="flex items-center gap-3 text-sm text-white/80">
+                <Icone size={18} className="shrink-0 text-white/50" aria-hidden />
+                {texto}
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
       </section>
 
@@ -39,11 +41,6 @@ export function Moldura({ titulo, subtitulo, children }: {
               Seu salário já tem dono.<br />
               <span className="text-fraco">Decida quem é.</span>
             </h1>
-            <div className="flex h-2 rounded-full overflow-hidden w-full">
-              <span className="bg-necessidade" style={{ width: "50%" }} />
-              <span className="bg-desejo" style={{ width: "30%" }} />
-              <span className="bg-prioridade" style={{ width: "20%" }} />
-            </div>
           </div>
 
           <h2 className="text-3xl mb-1">{titulo}</h2>

@@ -2,17 +2,13 @@ import { Cabecalho } from "@/components/layout/Cabecalho";
 import { FormNovaReceita } from "@/components/renda/FormNovaReceita";
 import { LinhaReceita } from "@/components/renda/LinhaReceita";
 import { carregarMes } from "@/lib/dados";
-import { obterAssinatura, LIMITE_GRATIS, LIMITES_ATIVOS } from "@/lib/planos";
 import { brl, competenciaAtual, nomeMes } from "@/lib/format";
 
 export default async function Renda({
   searchParams,
 }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes = competenciaAtual() } = await searchParams;
-  const [{ receitas, renda, config }, assinatura] = await Promise.all([
-    carregarMes(mes),
-    obterAssinatura(),
-  ]);
+  const { receitas, renda, config } = await carregarMes(mes);
 
   const metas = [
     ["Necessidades", (renda * config.pct_necessidades) / 100],
@@ -20,14 +16,10 @@ export default async function Renda({
     ["Prioridades", (renda * config.pct_prioridades) / 100],
   ] as const;
 
-  const limite = !LIMITES_ATIVOS || assinatura.plano === "pro"
-    ? null
-    : `${receitas.length}/${LIMITE_GRATIS.rendasPorMes} fonte de renda no plano grátis`;
-
   return (
     <div className="space-y-6">
       <Cabecalho titulo="Renda"
-        descricao={`${brl(renda)} disponíveis em ${nomeMes(mes)}${limite ? ` · ${limite}` : ""}`} mes={mes} />
+        descricao={`${brl(renda)} disponíveis em ${nomeMes(mes)}`} mes={mes} />
 
       <FormNovaReceita mes={mes} />
 

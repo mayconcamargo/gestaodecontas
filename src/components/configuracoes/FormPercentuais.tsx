@@ -38,8 +38,8 @@ export function FormPercentuais({ config }: { config: Config }) {
       </div>
       <p className="text-xs text-fraco">A soma dos três precisa dar exatamente 100.</p>
       <div className="flex items-center gap-3">
-        <button className="btn" disabled={salvando}>
-          {salvando ? "Salvando..." : "Salvar percentuais"}
+        <button className="btn" disabled={salvando} aria-label="Salvar percentuais do método 50/30/20">
+          {salvando ? "Salvando..." : "Salvar"}
         </button>
         {msg && (
           <span className={`text-sm ${msg.tipo === "ok" ? "text-prioridade" : "text-alerta"}`}>{msg.texto}</span>

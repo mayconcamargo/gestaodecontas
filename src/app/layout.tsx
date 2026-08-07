@@ -9,7 +9,7 @@ const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], 
 
 export const metadata: Metadata = {
   title: "CamFinx",
-  description: "Controle financeiro pessoal com necessidades, desejos e prioridades.",
+  description: "Organize sua vida financeira com o método que fizer sentido pra você.",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "CamFinx" },
 };
 

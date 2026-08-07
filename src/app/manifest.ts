@@ -7,9 +7,9 @@ import type { MetadataRoute } from "next";
 // mas um conjunto de ícones dedicado é uma melhoria futura, não bloqueante.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CamFinx — Método 50-30-20",
+    name: "CamFinx — Finanças Pessoais",
     short_name: "CamFinx",
-    description: "Controle financeiro pessoal com necessidades, desejos e prioridades.",
+    description: "Organize sua vida financeira com o método que fizer sentido pra você.",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#EEF1F5",

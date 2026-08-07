@@ -3,10 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { intervaloMes, parseValor } from "@/lib/format";
-import { obterAssinatura, contarLancamentosDoMes, LIMITE_GRATIS, podeUsarCategorias } from "@/lib/planos";
+import { garantirAcesso } from "@/lib/planos";
 import type { DespesaFixa } from "@/lib/types";
 
 export async function criarFixa(formData: FormData) {
+  const permitido = await garantirAcesso();
+  if (!permitido.ok) return { erro: permitido.mensagem };
+
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
@@ -15,8 +18,6 @@ export async function criarFixa(formData: FormData) {
   if (!(valor >= 0)) return { erro: "Valor inválido." };
 
   const categoriaId = String(formData.get("categoria_id"));
-  const permitido = await podeUsarCategorias([categoriaId]);
-  if (!permitido.ok) return { erro: permitido.mensagem };
 
   const { error } = await supabase.from("despesas_fixas").insert({
     user_id: user.id,
@@ -41,9 +42,6 @@ export async function editarFixa(id: string, dados: {
   if (!dados.descricao.trim() || !(dados.valor >= 0) || !dados.categoria_id) {
     return { erro: "Preencha descrição, valor e categoria." };
   }
-
-  const permitido = await podeUsarCategorias([dados.categoria_id]);
-  if (!permitido.ok) return { erro: permitido.mensagem };
 
   const { error } = await supabase.from("despesas_fixas")
     .update({
@@ -74,6 +72,9 @@ export async function excluirFixa(formData: FormData) {
 }
 
 export async function gerarFixasDoMes(formData: FormData) {
+  const permitido = await garantirAcesso();
+  if (!permitido.ok) return;
+
   const mes = String(formData.get("mes"));
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
@@ -90,7 +91,7 @@ export async function gerarFixasDoMes(formData: FormData) {
 
   const feitos = new Set((jaGerados ?? []).map((l) => l.despesa_fixa_id));
 
-  let novos = ((fixas ?? []) as DespesaFixa[])
+  const novos = ((fixas ?? []) as DespesaFixa[])
     .filter((f) => !feitos.has(f.id))
     .map((f) => ({
       user_id: user.id,
@@ -102,14 +103,6 @@ export async function gerarFixasDoMes(formData: FormData) {
       pago: false,
       despesa_fixa_id: f.id,
     }));
-
-  // plano grátis: não gera mais contas fixas do que o limite mensal de lançamentos permite
-  const assinatura = await obterAssinatura();
-  if (assinatura.plano !== "pro") {
-    const jaLancados = await contarLancamentosDoMes(mes);
-    const vagas = Math.max(0, LIMITE_GRATIS.lancamentosPorMes - jaLancados);
-    novos = novos.slice(0, vagas);
-  }
 
   if (novos.length) await supabase.from("lancamentos").insert(novos);
 

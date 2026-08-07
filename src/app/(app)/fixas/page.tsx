@@ -4,7 +4,6 @@ import { FormNovaFixa } from "@/components/fixas/FormNovaFixa";
 import { LinhaFixa } from "@/components/fixas/LinhaFixa";
 import { gerarFixasDoMes } from "./acoes";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { obterAssinatura, LIMITES_ATIVOS } from "@/lib/planos";
 import { type Categoria, type DespesaFixa } from "@/lib/types";
 import { brl, competenciaAtual, nomeMes } from "@/lib/format";
 
@@ -14,16 +13,14 @@ export default async function Fixas({
   const { mes = competenciaAtual() } = await searchParams;
   const supabase = await criarClienteServidor();
 
-  const [{ data: fixasData }, { data: catsData }, assinatura] = await Promise.all([
+  const [{ data: fixasData }, { data: catsData }] = await Promise.all([
     supabase.from("despesas_fixas")
       .select("*, categorias(id, nome, bucket, cor)").order("dia_vencimento"),
     supabase.from("categorias").select("*").order("nome"),
-    obterAssinatura(),
   ]);
 
   const fixas = (fixasData ?? []) as DespesaFixa[];
   const categorias = (catsData ?? []) as Categoria[];
-  const bloquearPadrao = LIMITES_ATIVOS && assinatura.plano !== "pro";
   const totalAtivo = fixas.filter((f) => f.ativo).reduce((s, f) => s + Number(f.valor), 0);
 
   return (
@@ -43,7 +40,7 @@ export default async function Fixas({
         </p>
       )}
 
-      <FormNovaFixa categorias={categorias} bloquearPadrao={bloquearPadrao} />
+      <FormNovaFixa categorias={categorias} bloquearPadrao={false} />
 
       <section className="card">
         {fixas.length === 0 ? (
@@ -53,7 +50,7 @@ export default async function Fixas({
         ) : (
           <ul className="divide-y divide-linha">
             {fixas.map((f) => (
-              <LinhaFixa key={f.id} fixa={f} categorias={categorias} bloquearPadrao={bloquearPadrao} />
+              <LinhaFixa key={f.id} fixa={f} categorias={categorias} bloquearPadrao={false} />
             ))}
           </ul>
         )}

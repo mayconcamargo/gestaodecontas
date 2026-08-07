@@ -7,7 +7,10 @@ import type { Config, Lancamento } from "@/lib/types";
 // teste do projeto mora aqui), mas roda instantâneo dentro do
 // `npx playwright test` normal.
 
-const CONFIG: Config = { pct_necessidades: 50, pct_desejos: 30, pct_prioridades: 20 };
+const CONFIG: Config = {
+  pct_necessidades: 50, pct_desejos: 30, pct_prioridades: 20,
+  modelo_orcamento: "50-30-20", menu_itens_ocultos: [],
+};
 const RENDA = 10_000; // alta o bastante pra nenhum bucket estourar com os valores usados abaixo
 
 function lancamento(valor: number, categoriaId = "cat-streaming", nome = "Streaming"): Lancamento {
