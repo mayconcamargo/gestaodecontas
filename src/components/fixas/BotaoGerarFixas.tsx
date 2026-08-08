@@ -16,7 +16,7 @@ export function BotaoGerarFixas({ mes }: { mes: string }) {
       mostrarToast(
         r.quantidade && r.quantidade > 0
           ? `${r.quantidade} conta(s) do mês gerada(s)!`
-          : "Nenhuma conta nova pra gerar — já estava tudo em dia."
+          : "Nenhuma conta nova pra gerar, já estava tudo em dia."
       );
     });
   }

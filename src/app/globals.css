@@ -19,6 +19,18 @@
   body { @apply bg-papel text-tinta font-sans antialiased; }
   h1, h2, h3 { @apply font-display tracking-tight; }
   ::selection { @apply bg-tinta text-white; }
+
+  /* barra de rolagem fina, sem as setinhas de cima/baixo do padrão do
+     Windows/Chrome — só estética, não tira a rolagem em si. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-linha) transparent;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--color-linha); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-fraco); background-clip: content-box; }
+  ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 }
 
 @layer components {

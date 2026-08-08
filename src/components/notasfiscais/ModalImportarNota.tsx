@@ -162,7 +162,7 @@ export function ModalImportarNota({ onFechar, categorias, bloquearPadrao }: {
               ) : (
                 <div className="rounded-xl border border-dashed border-linha p-6 text-center">
                   <QrCode size={32} className="mx-auto text-fraco mb-3" />
-                  <p className="text-sm font-medium">Escanear QR Code — em breve</p>
+                  <p className="text-sm font-medium">Escanear QR Code, em breve</p>
                   <p className="text-xs text-fraco mt-1">
                     Consulta automática na SEFAZ ainda não está disponível. Por enquanto, use o upload de PDF.
                   </p>

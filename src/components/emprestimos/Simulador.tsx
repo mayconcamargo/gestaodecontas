@@ -52,7 +52,7 @@ export function Simulador() {
       if (!(prestacaoDesejada > 0)) { setMsg({ tipo: "erro", texto: "Informe o valor da prestação." }); return; }
       const taxaCalculada = calcularTaxaPelaPrestacao(v, prestacaoDesejada, prazo);
       if (taxaCalculada === null) {
-        setMsg({ tipo: "erro", texto: "Essa parcela é baixa demais — nem sem juros o valor fecha nesse prazo. Aumente a parcela ou o prazo." });
+        setMsg({ tipo: "erro", texto: "Essa parcela é baixa demais, nem sem juros o valor fecha nesse prazo. Aumente a parcela ou o prazo." });
         return;
       }
       taxa = taxaCalculada;
@@ -81,7 +81,7 @@ export function Simulador() {
         valorPrestacao: modo === "prestacao" ? parseValor(valorPrestacaoInformado) : undefined,
       });
       if (r?.erro) { setMsg({ tipo: "erro", texto: r.erro }); return; }
-      mostrarToast("Empréstimo salvo — veja na aba Empréstimos.");
+      mostrarToast("Empréstimo salvo, veja na aba Empréstimos.");
       setNome(""); setValor(""); setPrazoMeses(""); setTaxaMensalPct(""); setValorPrestacaoInformado("");
       setResultado(null);
     });

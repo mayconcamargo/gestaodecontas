@@ -11,7 +11,7 @@ export default async function ImportarExtratoPage() {
   return (
     <div className="space-y-6">
       <Cabecalho titulo="Importar extrato" voltarPara="/lancamentos" beta
-        descricao="Suba o extrato exportado do seu banco (OFX ou CSV) — a gente lê e você só revisa as categorias." />
+        descricao="Suba o extrato exportado do seu banco (OFX ou CSV), a gente lê e você só revisa as categorias." />
       <ImportarExtrato categorias={categorias} bloquearPadrao={false} />
     </div>
   );
