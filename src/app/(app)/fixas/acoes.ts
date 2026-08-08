@@ -57,28 +57,29 @@ export async function editarFixa(id: string, dados: {
   return { ok: true };
 }
 
-export async function alternarFixa(formData: FormData) {
+export async function alternarFixa(id: string, ativo: boolean) {
   const supabase = await criarClienteServidor();
-  await supabase.from("despesas_fixas")
-    .update({ ativo: formData.get("ativo") === "true" })
-    .eq("id", String(formData.get("id")));
+  const { error } = await supabase.from("despesas_fixas").update({ ativo }).eq("id", id);
+  if (error) return { erro: "Não foi possível atualizar a conta fixa." };
   revalidatePath("/fixas");
+  return { ok: true };
 }
 
-export async function excluirFixa(formData: FormData) {
+export async function excluirFixa(id: string) {
   const supabase = await criarClienteServidor();
-  await supabase.from("despesas_fixas").delete().eq("id", String(formData.get("id")));
+  const { error } = await supabase.from("despesas_fixas").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível excluir a conta fixa." };
   revalidatePath("/fixas");
+  return { ok: true };
 }
 
-export async function gerarFixasDoMes(formData: FormData) {
+export async function gerarFixasDoMes(mes: string) {
   const permitido = await garantirAcesso();
-  if (!permitido.ok) return;
+  if (!permitido.ok) return { erro: permitido.mensagem };
 
-  const mes = String(formData.get("mes"));
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
+  if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
 
   const { inicio, fim } = intervaloMes(mes);
   const [ano, m] = mes.split("-").map(Number);
@@ -104,9 +105,13 @@ export async function gerarFixasDoMes(formData: FormData) {
       despesa_fixa_id: f.id,
     }));
 
-  if (novos.length) await supabase.from("lancamentos").insert(novos);
+  if (novos.length) {
+    const { error } = await supabase.from("lancamentos").insert(novos);
+    if (error) return { erro: "Não foi possível gerar as contas do mês." };
+  }
 
   revalidatePath("/fixas");
   revalidatePath("/lancamentos");
   revalidatePath("/dashboard");
+  return { ok: true, quantidade: novos.length };
 }

@@ -55,9 +55,11 @@ export async function editarReceita(id: string, dados: { descricao: string; valo
   return { ok: true };
 }
 
-export async function excluirReceita(formData: FormData) {
+export async function excluirReceita(id: string) {
   const supabase = await criarClienteServidor();
-  await supabase.from("receitas").delete().eq("id", String(formData.get("id")));
+  const { error } = await supabase.from("receitas").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível excluir a renda." };
   revalidatePath("/renda");
   revalidatePath("/dashboard");
+  return { ok: true };
 }

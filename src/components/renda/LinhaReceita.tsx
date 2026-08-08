@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { editarReceita, excluirReceita } from "@/app/(app)/renda/acoes";
 import { brl, parseValor } from "@/lib/format";
 import type { Receita } from "@/lib/types";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function LinhaReceita({ receita }: { receita: Receita }) {
   const [editando, setEditando] = useState(false);
@@ -13,6 +14,7 @@ export function LinhaReceita({ receita }: { receita: Receita }) {
   const [recorrente, setRecorrente] = useState(receita.recorrente);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   function cancelar() {
     setEditando(false);
@@ -33,6 +35,15 @@ export function LinhaReceita({ receita }: { receita: Receita }) {
       const r = await editarReceita(receita.id, { descricao, valor: valorNum, recorrente });
       if (r?.erro) { setErro(r.erro); return; }
       setEditando(false);
+      mostrarToast("Renda atualizada!");
+    });
+  }
+
+  function excluir() {
+    iniciar(async () => {
+      const r = await excluirReceita(receita.id);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast("Renda excluída.");
     });
   }
 
@@ -72,12 +83,10 @@ export function LinhaReceita({ receita }: { receita: Receita }) {
         onClick={() => setEditando(true)}>
         <Pencil size={15} />
       </button>
-      <form action={excluirReceita}>
-        <input type="hidden" name="id" value={receita.id} />
-        <button className="btn btn-fantasma" aria-label={`Excluir ${receita.descricao}`}>
-          <Trash2 size={15} />
-        </button>
-      </form>
+      <button type="button" className="btn btn-fantasma" aria-label={`Excluir ${receita.descricao}`}
+        onClick={excluir} disabled={pendente}>
+        <Trash2 size={15} />
+      </button>
     </li>
   );
 }

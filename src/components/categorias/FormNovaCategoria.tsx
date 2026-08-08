@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { criarCategoria } from "@/app/(app)/categorias/acoes";
 import { BUCKETS, ROTULO_BUCKET } from "@/lib/types";
 import { SeletorCor } from "./SeletorCor";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function FormNovaCategoria() {
   const [nome, setNome] = useState("");
@@ -12,6 +13,7 @@ export function FormNovaCategoria() {
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   const semNome = tentouSalvar && !nome.trim();
   const semGrupo = tentouSalvar && !bucket;
@@ -32,6 +34,7 @@ export function FormNovaCategoria() {
       if (r?.erro) { setErro(r.erro); return; }
       setNome("");
       setTentouSalvar(false);
+      mostrarToast("Categoria criada!");
     });
   }
 

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { RegistrarServiceWorker } from "@/components/layout/RegistrarServiceWorker";
+import { ToastProvider } from "@/components/layout/ToastProvider";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--fonte-display" });
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR" className={`${display.variable} ${corpo.variable} ${mono.variable}`}>
       <body>
         <RegistrarServiceWorker />
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

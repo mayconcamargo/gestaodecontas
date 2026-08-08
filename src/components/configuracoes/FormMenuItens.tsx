@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LayoutDashboard, ListPlus, Tags, Repeat, Wallet, Calculator, FileText } from "lucide-react";
 import { salvarMenuItens } from "@/app/(app)/configuracoes/acoes";
+import { useToast } from "@/components/layout/ToastProvider";
 
 const ITENS = [
   { href: "/dashboard", nome: "Dashboard", Icone: LayoutDashboard },
@@ -20,6 +21,7 @@ export function FormMenuItens({ itensOcultos }: { itensOcultos: string[] }) {
   const [ocultos, setOcultos] = useState<Set<string>>(new Set(itensOcultos));
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   function alternar(href: string) {
     setMsg(null);
@@ -35,7 +37,7 @@ export function FormMenuItens({ itensOcultos }: { itensOcultos: string[] }) {
     iniciar(async () => {
       const r = await salvarMenuItens([...ocultos]);
       if (r?.erro) { setMsg({ tipo: "erro", texto: r.erro }); return; }
-      setMsg({ tipo: "ok", texto: "Menu atualizado." });
+      mostrarToast("Menu atualizado.");
       router.refresh();
     });
   }

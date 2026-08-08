@@ -1,12 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { alternarPagoParcela } from "@/app/(app)/emprestimos/acoes";
 import { brl, dataBR } from "@/lib/format";
 import type { Emprestimo, ParcelaEmprestimo } from "@/lib/types";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function GerenciarPagamentos({ emprestimos, parcelas }: { emprestimos: Emprestimo[]; parcelas: ParcelaEmprestimo[] }) {
   const [emprestimoId, setEmprestimoId] = useState<string>("");
+  const [pendente, iniciar] = useTransition();
+  const mostrarToast = useToast();
+
+  function alternar(p: ParcelaEmprestimo) {
+    iniciar(async () => {
+      const r = await alternarPagoParcela(p.id, !p.pago);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast(p.pago ? "Parcela marcada como a pagar." : "Parcela marcada como paga!");
+    });
+  }
 
   const parcelasDoEmprestimo = parcelas
     .filter((p) => p.emprestimo_id === emprestimoId)
@@ -39,14 +50,11 @@ export function GerenciarPagamentos({ emprestimos, parcelas }: { emprestimos: Em
                   Vence {dataBR(p.data_vencimento)} · <span className="num">{brl(p.valor_parcela)}</span>
                 </p>
               </div>
-              <form action={alternarPagoParcela}>
-                <input type="hidden" name="id" value={p.id} />
-                <input type="hidden" name="pago" value={String(!p.pago)} />
-                <button className={`text-xs px-2 py-1 rounded-lg border ${
+              <button type="button" onClick={() => alternar(p)} disabled={pendente}
+                className={`text-xs px-2 py-1 rounded-lg border ${
                   p.pago ? "border-prioridade/40 text-prioridade" : "border-linha text-fraco"}`}>
-                  {p.pago ? "Pago" : "A pagar"}
-                </button>
-              </form>
+                {p.pago ? "Pago" : "A pagar"}
+              </button>
             </li>
           ))}
         </ul>

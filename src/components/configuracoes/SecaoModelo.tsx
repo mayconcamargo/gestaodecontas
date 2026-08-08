@@ -6,6 +6,7 @@ import { salvarModeloOrcamento } from "@/app/(app)/configuracoes/acoes";
 import { FormPercentuais } from "./FormPercentuais";
 import { FormMetasCategoria } from "./FormMetasCategoria";
 import { SeloBeta } from "@/components/layout/SeloBeta";
+import { useToast } from "@/components/layout/ToastProvider";
 import { ROTULO_MODELO, type Categoria, type Config, type MetaCategoria, type ModeloOrcamento } from "@/lib/types";
 
 const MODELOS: ModeloOrcamento[] = ["50-30-20", "base-zero"];
@@ -15,11 +16,15 @@ export function SecaoModelo({ config, categorias, metas, renda }: {
 }) {
   const [modelo, setModelo] = useState<ModeloOrcamento>(config.modelo_orcamento);
   const [, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   function escolher(novo: ModeloOrcamento) {
     if (novo === modelo) return;
     setModelo(novo);
-    iniciar(async () => { await salvarModeloOrcamento(novo); });
+    iniciar(async () => {
+      await salvarModeloOrcamento(novo);
+      mostrarToast(`Modelo alterado para ${ROTULO_MODELO[novo].nome}!`);
+    });
   }
 
   return (

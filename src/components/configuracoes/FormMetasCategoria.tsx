@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { salvarMetasCategoria } from "@/app/(app)/configuracoes/acoes";
 import { BUCKETS, ROTULO_BUCKET, type Categoria, type MetaCategoria } from "@/lib/types";
 import { brl, parseValor } from "@/lib/format";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function FormMetasCategoria({ categorias, metas, renda }: {
   categorias: Categoria[]; metas: MetaCategoria[]; renda: number;
@@ -16,6 +17,7 @@ export function FormMetasCategoria({ categorias, metas, renda }: {
   const [valores, setValores] = useState<Record<string, string>>(valoresIniciais);
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   const totalPlanejado = Object.values(valores).reduce((s, v) => s + (parseValor(v) || 0), 0);
   const restante = renda - totalPlanejado;
@@ -27,7 +29,7 @@ export function FormMetasCategoria({ categorias, metas, renda }: {
       const itens = categorias.map((c) => ({ categoria_id: c.id, valor_planejado: parseValor(valores[c.id] ?? "") || 0 }));
       const r = await salvarMetasCategoria(itens);
       if (r?.erro) { setMsg({ tipo: "erro", texto: r.erro }); return; }
-      setMsg({ tipo: "ok", texto: "Alocação salva." });
+      mostrarToast("Alocação salva!");
     });
   }
 

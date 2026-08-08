@@ -55,17 +55,19 @@ export async function editarLancamento(id: string, dados: NovoLancamento) {
   return { ok: true };
 }
 
-export async function excluirLancamento(formData: FormData) {
+export async function excluirLancamento(id: string) {
   const supabase = await criarClienteServidor();
-  await supabase.from("lancamentos").delete().eq("id", String(formData.get("id")));
+  const { error } = await supabase.from("lancamentos").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível excluir o lançamento." };
   revalidatePath("/lancamentos");
   revalidatePath("/dashboard");
+  return { ok: true };
 }
 
-export async function alternarPago(formData: FormData) {
+export async function alternarPago(id: string, pago: boolean) {
   const supabase = await criarClienteServidor();
-  await supabase.from("lancamentos")
-    .update({ pago: formData.get("pago") === "true" })
-    .eq("id", String(formData.get("id")));
+  const { error } = await supabase.from("lancamentos").update({ pago }).eq("id", id);
+  if (error) return { erro: "Não foi possível atualizar." };
   revalidatePath("/lancamentos");
+  return { ok: true };
 }

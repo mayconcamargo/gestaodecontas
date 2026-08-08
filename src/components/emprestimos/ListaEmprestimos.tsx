@@ -1,15 +1,34 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { encerrarEmprestimo, excluirEmprestimo } from "@/app/(app)/emprestimos/acoes";
 import { brl, dataBR } from "@/lib/format";
 import { ROTULO_TIPO_EMPRESTIMO, type Emprestimo, type ParcelaEmprestimo } from "@/lib/types";
+import { useToast } from "@/components/layout/ToastProvider";
 
 type Filtro = "ativos" | "encerrados" | "todos";
 
 export function ListaEmprestimos({ emprestimos, parcelas }: { emprestimos: Emprestimo[]; parcelas: ParcelaEmprestimo[] }) {
   const [filtro, setFiltro] = useState<Filtro>("ativos");
+  const [pendente, iniciar] = useTransition();
+  const mostrarToast = useToast();
+
+  function alternar(emp: Emprestimo) {
+    iniciar(async () => {
+      const r = await encerrarEmprestimo(emp.id, !emp.ativo);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast(emp.ativo ? "Empréstimo encerrado." : "Empréstimo reativado!");
+    });
+  }
+
+  function excluir(emp: Emprestimo) {
+    iniciar(async () => {
+      const r = await excluirEmprestimo(emp.id);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast("Empréstimo excluído.");
+    });
+  }
 
   const lista = useMemo(() => {
     const filtrados = emprestimos.filter((e) => {
@@ -55,17 +74,13 @@ export function ListaEmprestimos({ emprestimos, parcelas }: { emprestimos: Empre
                     emp.ativo ? "border-prioridade/40 text-prioridade" : "border-linha text-fraco"}`}>
                     {emp.ativo ? "Ativo" : "Encerrado"}
                   </span>
-                  <form action={encerrarEmprestimo}>
-                    <input type="hidden" name="id" value={emp.id} />
-                    <input type="hidden" name="ativo" value={String(!emp.ativo)} />
-                    <button className="btn btn-claro h-8 text-xs">{emp.ativo ? "Encerrar" : "Reativar"}</button>
-                  </form>
-                  <form action={excluirEmprestimo}>
-                    <input type="hidden" name="id" value={emp.id} />
-                    <button className="btn btn-fantasma" aria-label={`Excluir ${emp.nome}`}>
-                      <Trash2 size={15} />
-                    </button>
-                  </form>
+                  <button type="button" className="btn btn-claro h-8 text-xs" onClick={() => alternar(emp)} disabled={pendente}>
+                    {emp.ativo ? "Encerrar" : "Reativar"}
+                  </button>
+                  <button type="button" className="btn btn-fantasma" aria-label={`Excluir ${emp.nome}`}
+                    onClick={() => excluir(emp)} disabled={pendente}>
+                    <Trash2 size={15} />
+                  </button>
                 </div>
               </li>
             );

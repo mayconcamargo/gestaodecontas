@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { criarFixa } from "@/app/(app)/fixas/acoes";
 import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function FormNovaFixa({ categorias, bloquearPadrao }: { categorias: Categoria[]; bloquearPadrao: boolean }) {
   const [descricao, setDescricao] = useState("");
@@ -12,6 +13,7 @@ export function FormNovaFixa({ categorias, bloquearPadrao }: { categorias: Categ
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   const semDescricao = tentouSalvar && !descricao.trim();
   const semValor = tentouSalvar && !valor.trim();
@@ -35,6 +37,7 @@ export function FormNovaFixa({ categorias, bloquearPadrao }: { categorias: Categ
       setDescricao("");
       setValor("");
       setTentouSalvar(false);
+      mostrarToast("Conta fixa cadastrada!");
     });
   }
 

@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { salvarLancamentos } from "@/app/(app)/lancamentos/acoes";
 import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
 import { brl, parseValor } from "@/lib/format";
+import { useToast } from "@/components/layout/ToastProvider";
 
 type Linha = { data: string; descricao: string; valor: string; categoria_id: string; pago: boolean };
 
@@ -21,6 +22,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [salvando, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   const atualizar = (i: number, campo: keyof Linha, valor: string | boolean) =>
     setLinhas((ls) => ls.map((l, idx) => (idx === i ? { ...l, [campo]: valor } : l)));
@@ -47,7 +49,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
       if (r.erro) return setMsg({ tipo: "erro", texto: r.erro });
       setLinhas([linhaVazia(linhas[linhas.length - 1])]);
       setTentouSalvar(false);
-      setMsg({ tipo: "ok", texto: `${r.ok} lançamento(s) salvos.` });
+      mostrarToast(`${r.ok} lançamento(s) salvos!`);
     });
   }
 

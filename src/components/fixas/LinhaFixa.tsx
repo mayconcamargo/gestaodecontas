@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { editarFixa, alternarFixa, excluirFixa } from "@/app/(app)/fixas/acoes";
 import { BUCKETS, ROTULO_BUCKET, COR_BUCKET, type Categoria, type DespesaFixa } from "@/lib/types";
 import { brl, parseValor } from "@/lib/format";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function LinhaFixa({ fixa, categorias, bloquearPadrao }: {
   fixa: DespesaFixa; categorias: Categoria[]; bloquearPadrao: boolean;
@@ -16,6 +17,7 @@ export function LinhaFixa({ fixa, categorias, bloquearPadrao }: {
   const [categoriaId, setCategoriaId] = useState(fixa.categoria_id);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   function cancelar() {
     setEditando(false);
@@ -39,6 +41,23 @@ export function LinhaFixa({ fixa, categorias, bloquearPadrao }: {
       });
       if (r?.erro) { setErro(r.erro); return; }
       setEditando(false);
+      mostrarToast("Conta fixa atualizada!");
+    });
+  }
+
+  function alternar() {
+    iniciar(async () => {
+      const r = await alternarFixa(fixa.id, !fixa.ativo);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast(fixa.ativo ? "Conta fixa pausada." : "Conta fixa reativada!");
+    });
+  }
+
+  function excluir() {
+    iniciar(async () => {
+      const r = await excluirFixa(fixa.id);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast("Conta fixa excluída.");
     });
   }
 
@@ -93,18 +112,14 @@ export function LinhaFixa({ fixa, categorias, bloquearPadrao }: {
         <Pencil size={14} />
       </button>
 
-      <form action={alternarFixa}>
-        <input type="hidden" name="id" value={fixa.id} />
-        <input type="hidden" name="ativo" value={String(!fixa.ativo)} />
-        <button className="btn btn-claro h-9 text-xs">{fixa.ativo ? "Pausar" : "Reativar"}</button>
-      </form>
+      <button type="button" className="btn btn-claro h-9 text-xs" onClick={alternar} disabled={pendente}>
+        {fixa.ativo ? "Pausar" : "Reativar"}
+      </button>
 
-      <form action={excluirFixa}>
-        <input type="hidden" name="id" value={fixa.id} />
-        <button className="btn btn-fantasma" aria-label={`Excluir ${fixa.descricao}`}>
-          <Trash2 size={15} />
-        </button>
-      </form>
+      <button type="button" className="btn btn-fantasma" aria-label={`Excluir ${fixa.descricao}`}
+        onClick={excluir} disabled={pendente}>
+        <Trash2 size={15} />
+      </button>
     </li>
   );
 }

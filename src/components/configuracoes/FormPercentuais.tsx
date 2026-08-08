@@ -3,10 +3,12 @@
 import { useState, useTransition } from "react";
 import { salvarPercentuais } from "@/app/(app)/configuracoes/acoes";
 import type { Config } from "@/lib/types";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function FormPercentuais({ config }: { config: Config }) {
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   const campos = [
     ["pct_necessidades", "Necessidades", config.pct_necessidades],
@@ -21,7 +23,7 @@ export function FormPercentuais({ config }: { config: Config }) {
     iniciar(async () => {
       const r = await salvarPercentuais(formData);
       if (r?.erro) setMsg({ tipo: "erro", texto: r.erro });
-      else setMsg({ tipo: "ok", texto: "Percentuais salvos." });
+      else mostrarToast("Percentuais salvos!");
     });
   }
 

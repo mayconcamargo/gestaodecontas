@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { calcularPrestacao, calcularTaxaPelaPrestacao, gerarTabelaAmortizacao } from "@/lib/emprestimo";
+import { garantirAcesso } from "@/lib/planos";
 
 export type DadosNovoEmprestimo = {
   nome: string;
@@ -17,6 +18,9 @@ export type DadosNovoEmprestimo = {
 
 /** Cria o empréstimo já com a tabela de amortização inteira gerada (Price). */
 export async function criarEmprestimo(dados: DadosNovoEmprestimo) {
+  const permitido = await garantirAcesso();
+  if (!permitido.ok) return { erro: permitido.mensagem };
+
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
@@ -87,29 +91,28 @@ export async function criarEmprestimo(dados: DadosNovoEmprestimo) {
   return { ok: true, emprestimoId: emprestimo.id as string, valorPrestacao, taxaMensalPct: taxaMensal * 100 };
 }
 
-export async function alternarPagoParcela(formData: FormData) {
+export async function alternarPagoParcela(id: string, pago: boolean) {
   const supabase = await criarClienteServidor();
-  const id = String(formData.get("id"));
-  const pago = formData.get("pago") === "true";
-
-  await supabase.from("parcelas_emprestimo")
+  const { error } = await supabase.from("parcelas_emprestimo")
     .update({ pago, data_pagamento: pago ? new Date().toISOString().slice(0, 10) : null })
     .eq("id", id);
-
+  if (error) return { erro: "Não foi possível atualizar a parcela." };
   revalidatePath("/emprestimos");
+  return { ok: true };
 }
 
-export async function encerrarEmprestimo(formData: FormData) {
+export async function encerrarEmprestimo(id: string, ativo: boolean) {
   const supabase = await criarClienteServidor();
-  const id = String(formData.get("id"));
-  const ativo = formData.get("ativo") === "true";
-
-  await supabase.from("emprestimos").update({ ativo }).eq("id", id);
+  const { error } = await supabase.from("emprestimos").update({ ativo }).eq("id", id);
+  if (error) return { erro: "Não foi possível atualizar o empréstimo." };
   revalidatePath("/emprestimos");
+  return { ok: true };
 }
 
-export async function excluirEmprestimo(formData: FormData) {
+export async function excluirEmprestimo(id: string) {
   const supabase = await criarClienteServidor();
-  await supabase.from("emprestimos").delete().eq("id", String(formData.get("id")));
+  const { error } = await supabase.from("emprestimos").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível excluir o empréstimo." };
   revalidatePath("/emprestimos");
+  return { ok: true };
 }

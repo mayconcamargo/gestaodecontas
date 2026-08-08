@@ -1,8 +1,7 @@
-import { Repeat } from "lucide-react";
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { FormNovaFixa } from "@/components/fixas/FormNovaFixa";
 import { LinhaFixa } from "@/components/fixas/LinhaFixa";
-import { gerarFixasDoMes } from "./acoes";
+import { BotaoGerarFixas } from "@/components/fixas/BotaoGerarFixas";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { type Categoria, type DespesaFixa } from "@/lib/types";
 import { brl, competenciaAtual, nomeMes } from "@/lib/format";
@@ -27,12 +26,7 @@ export default async function Fixas({
     <div className="space-y-6">
       <Cabecalho titulo="Contas fixas"
         descricao={`${brl(totalAtivo)} por mês em contas ativas`} mes={mes}
-        acao={
-          <form action={gerarFixasDoMes}>
-            <input type="hidden" name="mes" value={mes} />
-            <button className="btn"><Repeat size={16} /> Gerar contas do mês</button>
-          </form>
-        } />
+        acao={<BotaoGerarFixas mes={mes} />} />
 
       {categorias.length === 0 && (
         <p className="text-sm text-alerta">

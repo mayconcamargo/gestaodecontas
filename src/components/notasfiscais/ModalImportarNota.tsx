@@ -8,6 +8,7 @@ import type { ItemNota, FormaPagamento } from "@/lib/notaFiscal";
 import { parseValor } from "@/lib/format";
 import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
 import { CampoArquivo } from "@/components/layout/CampoArquivo";
+import { useToast } from "@/components/layout/ToastProvider";
 
 type ItemEditavel = ItemNota & { chave: number };
 let proximaChave = 0;
@@ -17,6 +18,7 @@ export function ModalImportarNota({ onFechar, categorias, bloquearPadrao }: {
   onFechar: () => void; categorias: Categoria[]; bloquearPadrao: boolean;
 }) {
   const router = useRouter();
+  const mostrarToast = useToast();
   const [abaOrigem, setAbaOrigem] = useState<"pdf" | "qrcode">("pdf");
   const [fase, setFase] = useState<"upload" | "revisao">("upload");
   const [arquivo, setArquivo] = useState<File | null>(null);
@@ -98,6 +100,13 @@ export function ModalImportarNota({ onFechar, categorias, bloquearPadrao }: {
         numeroParcelas: gerarLancamento && formaPagamento === "parcelado" ? Number(numeroParcelas) : undefined,
       });
       if (r?.erro) { setErro(r.erro); return; }
+      if (r.avisoLancamento) {
+        mostrarToast(r.avisoLancamento, "erro");
+      } else {
+        mostrarToast(
+          r.lancamentosGerados ? "Nota fiscal importada e lançamento gerado!" : "Nota fiscal importada!"
+        );
+      }
       router.refresh();
       onFechar();
     });

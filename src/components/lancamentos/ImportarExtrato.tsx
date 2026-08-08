@@ -6,6 +6,7 @@ import { analisarExtrato, importarLancamentos, type TransacaoParaRevisao } from 
 import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
 import { brl, dataBR } from "@/lib/format";
 import { CampoArquivo } from "@/components/layout/CampoArquivo";
+import { useToast } from "@/components/layout/ToastProvider";
 
 type LinhaRevisao = TransacaoParaRevisao & { incluir: boolean; categoriaId: string; pago: boolean };
 
@@ -16,6 +17,7 @@ export function ImportarExtrato({ categorias, bloquearPadrao }: { categorias: Ca
   const [erro, setErro] = useState<string | null>(null);
   const [resumoImportacao, setResumoImportacao] = useState<number | null>(null);
   const [pendente, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   function analisar() {
     setErro(null);
@@ -55,6 +57,7 @@ export function ImportarExtrato({ categorias, bloquearPadrao }: { categorias: Ca
       if (r?.erro) { setErro(r.erro); return; }
       setResumoImportacao(r.ok ?? 0);
       setFase("concluido");
+      mostrarToast(`${r.ok ?? 0} lançamento(s) importado(s)!`);
     });
   }
 

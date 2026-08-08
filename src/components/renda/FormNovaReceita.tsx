@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { criarReceita } from "@/app/(app)/renda/acoes";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function FormNovaReceita({ mes }: { mes: string }) {
   const [descricao, setDescricao] = useState("");
@@ -10,6 +11,7 @@ export function FormNovaReceita({ mes }: { mes: string }) {
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   const semDescricao = tentouSalvar && !descricao.trim();
   const semValor = tentouSalvar && !valor.trim();
@@ -32,6 +34,7 @@ export function FormNovaReceita({ mes }: { mes: string }) {
       setDescricao("");
       setValor("");
       setTentouSalvar(false);
+      mostrarToast("Renda cadastrada!");
     });
   }
 

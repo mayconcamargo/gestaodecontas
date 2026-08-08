@@ -6,6 +6,7 @@ import { CampoSenha } from "@/components/auth/CampoSenha";
 import { ChecklistSenha } from "@/components/auth/ChecklistSenha";
 import { ConferenciaSenha } from "@/components/auth/ConferenciaSenha";
 import { validarSenha } from "@/lib/senha";
+import { useToast } from "@/components/layout/ToastProvider";
 
 const MENSAGENS: Record<string, string> = {
   "Invalid login credentials": "Senha atual incorreta.",
@@ -18,6 +19,7 @@ export function FormAlterarSenha({ email }: { email: string }) {
   const [confirmarSenha, setConfirmarSenha] = useState("");
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const mostrarToast = useToast();
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -41,7 +43,7 @@ export function FormAlterarSenha({ email }: { email: string }) {
     if (error) { setMsg({ tipo: "erro", texto: MENSAGENS[error.message] ?? error.message }); return; }
 
     setSenhaAtual(""); setSenha(""); setConfirmarSenha("");
-    setMsg({ tipo: "ok", texto: "Senha alterada com sucesso." });
+    mostrarToast("Senha alterada com sucesso.");
   }
 
   return (

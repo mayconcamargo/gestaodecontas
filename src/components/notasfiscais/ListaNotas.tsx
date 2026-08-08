@@ -1,11 +1,24 @@
 "use client";
 
+import { useTransition } from "react";
 import { Trash2, FileText } from "lucide-react";
 import { excluirNota } from "@/app/(app)/notas-fiscais/acoes";
 import { brl, dataBR } from "@/lib/format";
 import type { NotaFiscal, ProdutoNota } from "@/lib/types";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function ListaNotas({ notas, produtos }: { notas: NotaFiscal[]; produtos: ProdutoNota[] }) {
+  const [pendente, iniciar] = useTransition();
+  const mostrarToast = useToast();
+
+  function excluir(id: string) {
+    iniciar(async () => {
+      const r = await excluirNota(id);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast("Nota fiscal excluída.");
+    });
+  }
+
   if (!notas.length) {
     return (
       <div className="text-center py-12">
@@ -29,12 +42,11 @@ export function ListaNotas({ notas, produtos }: { notas: NotaFiscal[]; produtos:
                 {nota.valor_total !== null && <> · <span className="num">{brl(nota.valor_total)}</span></>}
               </p>
             </div>
-            <form action={excluirNota}>
-              <input type="hidden" name="id" value={nota.id} />
-              <button className="btn btn-fantasma" aria-label={`Excluir nota de ${nota.estabelecimento || nota.nome_arquivo}`}>
-                <Trash2 size={15} />
-              </button>
-            </form>
+            <button type="button" className="btn btn-fantasma" disabled={pendente}
+              aria-label={`Excluir nota de ${nota.estabelecimento || nota.nome_arquivo}`}
+              onClick={() => excluir(nota.id)}>
+              <Trash2 size={15} />
+            </button>
           </li>
         );
       })}

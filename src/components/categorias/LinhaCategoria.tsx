@@ -5,6 +5,7 @@ import { Pencil, Trash2, Lock } from "lucide-react";
 import { editarCategoria, excluirCategoria } from "@/app/(app)/categorias/acoes";
 import { BUCKETS, ROTULO_BUCKET, type Bucket, type Categoria } from "@/lib/types";
 import { SeletorCor } from "./SeletorCor";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria; bloqueada: boolean }) {
   const [editando, setEditando] = useState(false);
@@ -13,6 +14,7 @@ export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria;
   const [cor, setCor] = useState(categoria.cor);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   function cancelar() {
     setEditando(false);
@@ -29,6 +31,7 @@ export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria;
       const r = await editarCategoria(categoria.id, { nome, bucket, cor });
       if (r?.erro) { setErro(r.erro); return; }
       setEditando(false);
+      mostrarToast("Categoria atualizada!");
     });
   }
 
@@ -36,7 +39,8 @@ export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria;
     setErro(null);
     iniciar(async () => {
       const r = await excluirCategoria(categoria.id);
-      if (r?.erro) setErro(r.erro);
+      if (r?.erro) { setErro(r.erro); return; }
+      mostrarToast("Categoria excluída.");
     });
   }
 

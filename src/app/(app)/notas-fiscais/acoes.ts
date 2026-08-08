@@ -156,8 +156,10 @@ export async function importarNota(dados: DadosImportarNota) {
   return { ok: itensValidos.length, lancamentosGerados: dados.gerarLancamento ? lancamentosGerados.length : 0 };
 }
 
-export async function excluirNota(formData: FormData) {
+export async function excluirNota(id: string) {
   const supabase = await criarClienteServidor();
-  await supabase.from("notas_fiscais").delete().eq("id", String(formData.get("id")));
+  const { error } = await supabase.from("notas_fiscais").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível excluir a nota fiscal." };
   revalidatePath("/notas-fiscais");
+  return { ok: true };
 }

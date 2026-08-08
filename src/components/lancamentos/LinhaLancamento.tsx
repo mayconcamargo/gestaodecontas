@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { editarLancamento, excluirLancamento, alternarPago } from "@/app/(app)/lancamentos/acoes";
 import { BUCKETS, ROTULO_BUCKET, COR_BUCKET, type Categoria, type Lancamento } from "@/lib/types";
 import { brl, dataBR, parseValor } from "@/lib/format";
+import { useToast } from "@/components/layout/ToastProvider";
 
 export function LinhaLancamento({ item, categorias, bloquearPadrao }: {
   item: Lancamento; categorias: Categoria[]; bloquearPadrao: boolean;
@@ -16,6 +17,7 @@ export function LinhaLancamento({ item, categorias, bloquearPadrao }: {
   const [categoriaId, setCategoriaId] = useState(item.categoria_id);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   function cancelar() {
     setEditando(false);
@@ -37,6 +39,23 @@ export function LinhaLancamento({ item, categorias, bloquearPadrao }: {
       const r = await editarLancamento(item.id, { data, descricao, valor: valorNum, categoria_id: categoriaId });
       if (r?.erro) { setErro(r.erro); return; }
       setEditando(false);
+      mostrarToast("Lançamento atualizado!");
+    });
+  }
+
+  function alternar() {
+    iniciar(async () => {
+      const r = await alternarPago(item.id, !item.pago);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast(item.pago ? "Marcado como a pagar." : "Marcado como pago!");
+    });
+  }
+
+  function excluir() {
+    iniciar(async () => {
+      const r = await excluirLancamento(item.id);
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      mostrarToast("Lançamento excluído.");
     });
   }
 
@@ -84,14 +103,10 @@ export function LinhaLancamento({ item, categorias, bloquearPadrao }: {
         </span>
       </td>
       <td className="py-2.5 pr-3">
-        <form action={alternarPago}>
-          <input type="hidden" name="id" value={item.id} />
-          <input type="hidden" name="pago" value={String(!item.pago)} />
-          <button className={`text-xs px-2 py-1 rounded-lg border ${
-            item.pago ? "border-prioridade/40 text-prioridade" : "border-linha text-fraco"}`}>
-            {item.pago ? "Pago" : "A pagar"}
-          </button>
-        </form>
+        <button type="button" onClick={alternar} disabled={pendente} className={`text-xs px-2 py-1 rounded-lg border ${
+          item.pago ? "border-prioridade/40 text-prioridade" : "border-linha text-fraco"}`}>
+          {item.pago ? "Pago" : "A pagar"}
+        </button>
       </td>
       <td className="py-2.5 num text-right whitespace-nowrap">{brl(Number(item.valor))}</td>
       <td className="pl-2">
@@ -99,12 +114,10 @@ export function LinhaLancamento({ item, categorias, bloquearPadrao }: {
           <button type="button" className="btn btn-fantasma" aria-label={`Editar ${item.descricao}`} onClick={() => setEditando(true)}>
             <Pencil size={15} />
           </button>
-          <form action={excluirLancamento}>
-            <input type="hidden" name="id" value={item.id} />
-            <button className="btn btn-fantasma" aria-label={`Excluir ${item.descricao}`}>
-              <Trash2 size={15} />
-            </button>
-          </form>
+          <button type="button" className="btn btn-fantasma" aria-label={`Excluir ${item.descricao}`}
+            onClick={excluir} disabled={pendente}>
+            <Trash2 size={15} />
+          </button>
         </div>
       </td>
     </tr>

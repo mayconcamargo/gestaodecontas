@@ -6,6 +6,7 @@ import { calcularPrestacao, calcularTaxaPelaPrestacao } from "@/lib/emprestimo";
 import { criarEmprestimo } from "@/app/(app)/emprestimos/acoes";
 import { brl, parseValor } from "@/lib/format";
 import { ROTULO_TIPO_EMPRESTIMO, type TipoEmprestimo } from "@/lib/types";
+import { useToast } from "@/components/layout/ToastProvider";
 
 type ModoCalculo = "taxa" | "prestacao";
 
@@ -28,6 +29,7 @@ export function Simulador() {
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
+  const mostrarToast = useToast();
 
   function calcular() {
     setMsg(null);
@@ -79,7 +81,7 @@ export function Simulador() {
         valorPrestacao: modo === "prestacao" ? parseValor(valorPrestacaoInformado) : undefined,
       });
       if (r?.erro) { setMsg({ tipo: "erro", texto: r.erro }); return; }
-      setMsg({ tipo: "ok", texto: "Empréstimo salvo — veja na aba Empréstimos." });
+      mostrarToast("Empréstimo salvo — veja na aba Empréstimos.");
       setNome(""); setValor(""); setPrazoMeses(""); setTaxaMensalPct(""); setValorPrestacaoInformado("");
       setResultado(null);
     });
