@@ -31,7 +31,7 @@ export function AppShell({ email, itensOcultos, children }: {
         <div className="flex justify-end px-5 lg:px-8 pt-4">
           <MenuUsuario email={email} />
         </div>
-        <main className="flex-1 p-5 lg:p-8 pt-2 max-w-[1600px] mx-auto w-full">{children}</main>
+        <main className="flex-1 p-5 lg:p-8 pt-2 max-w-[1920px] mx-auto w-full">{children}</main>
       </div>
     </div>
   );
