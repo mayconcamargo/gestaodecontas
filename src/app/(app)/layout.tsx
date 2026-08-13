@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { usuarioAtual, criarClienteServidor } from "@/lib/supabase/server";
-import { BarraLateral } from "@/components/layout/BarraLateral";
+import { AppShell } from "@/components/layout/AppShell";
 import { GatePlano } from "@/components/layout/GatePlano";
 import { obterAssinatura, acessoLiberado, trialExpirado, sincronizarStatusConta, contaSemBloqueio } from "@/lib/planos";
 import type { StatusConta } from "@/lib/types";
@@ -32,9 +32,8 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[232px_1fr]">
-      <BarraLateral email={user.email ?? ""} itensOcultos={config?.menu_itens_ocultos ?? []} />
-      <main className="p-5 lg:p-8 max-w-[1180px] mx-auto w-full">{children}</main>
-    </div>
+    <AppShell email={user.email ?? ""} itensOcultos={config?.menu_itens_ocultos ?? []}>
+      {children}
+    </AppShell>
   );
 }

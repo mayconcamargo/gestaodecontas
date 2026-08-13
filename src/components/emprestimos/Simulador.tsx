@@ -88,7 +88,7 @@ export function Simulador() {
   }
 
   return (
-    <div className="grid lg:grid-cols-[1fr_320px] gap-4 items-start">
+    <div className={resultado ? "grid lg:grid-cols-[1fr_320px] gap-4 items-start" : "max-w-xl"}>
       <section className="card space-y-4">
         <h2 className="text-base">Dados do Empréstimo</h2>
 

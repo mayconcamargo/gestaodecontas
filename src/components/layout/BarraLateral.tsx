@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  LayoutDashboard, ListPlus, Tags, Repeat, Wallet, Calculator, FileText, Settings, LogOut,
+  LayoutDashboard, ListPlus, Tags, Repeat, Wallet, Calculator, FileText, Settings,
+  ChevronsLeft, ChevronsRight,
 } from "lucide-react";
-import { sair } from "@/app/(app)/sessao";
 
 const ITENS = [
   { href: "/dashboard", nome: "Dashboard", Icone: LayoutDashboard },
@@ -19,38 +19,49 @@ const ITENS = [
   { href: "/configuracoes", nome: "Configurações", Icone: Settings },
 ];
 
-export function BarraLateral({ email, itensOcultos = [] }: { email: string; itensOcultos?: string[] }) {
+export function BarraLateral({ itensOcultos = [], recolhido = false, aoAlternar }: {
+  itensOcultos?: string[]; recolhido?: boolean; aoAlternar?: () => void;
+}) {
   const caminho = usePathname();
   const mes = useSearchParams().get("mes");
   const comMes = (href: string) => (mes ? `${href}?mes=${mes}` : href);
   const itens = ITENS.filter((i) => i.href === "/configuracoes" || !itensOcultos.includes(i.href));
 
   return (
-    <aside className="lg:h-screen lg:sticky lg:top-0 bg-tinta text-white flex lg:flex-col gap-1 p-3 lg:p-5 overflow-x-auto">
-      <Link href="/dashboard" className="hidden lg:block mb-6">
-        <Image src="/logo-camfinx.png" alt="CamFinx" width={44} height={44} className="rounded-full" />
-      </Link>
+    <aside className={`lg:h-screen lg:sticky lg:top-0 bg-tinta text-white flex lg:flex-col gap-1 p-3 lg:p-5 overflow-x-auto transition-[width]`}>
+      <div className="hidden lg:flex items-center justify-between mb-6">
+        <Link href="/dashboard" className={recolhido ? "mx-auto" : ""}>
+          <Image src="/logo-camfinx.png" alt="CamFinx" width={44} height={44} className="rounded-full" />
+        </Link>
+      </div>
 
       <nav className="flex lg:flex-col gap-1 flex-1">
         {itens.map(({ href, nome, Icone }) => {
           const ativo = caminho.startsWith(href);
           return (
-            <Link key={href} href={comMes(href)}
+            <Link key={href} href={comMes(href)} title={recolhido ? nome : undefined}
               className={`flex items-center gap-2.5 px-3 h-10 rounded-xl text-sm whitespace-nowrap transition
+                ${recolhido ? "lg:justify-center lg:px-0" : ""}
                 ${ativo ? "bg-white text-tinta font-medium" : "text-white/70 hover:bg-white/10"}`}>
-              <Icone size={17} aria-hidden />
-              {nome}
+              <Icone size={17} aria-hidden className="shrink-0" />
+              <span className={recolhido ? "lg:hidden" : ""}>{nome}</span>
             </Link>
           );
         })}
       </nav>
 
-      <form action={sair} className="lg:pt-4 lg:border-t lg:border-white/10">
-        <p className="hidden lg:block text-xs text-white/40 truncate mb-2">{email}</p>
-        <button className="flex items-center gap-2.5 px-3 h-10 rounded-xl text-sm text-white/70 hover:bg-white/10 w-full">
-          <LogOut size={17} aria-hidden /> Sair
-        </button>
-      </form>
+      {aoAlternar && (
+        <div className="lg:pt-4 lg:border-t lg:border-white/10">
+          <button type="button" onClick={aoAlternar}
+            aria-label={recolhido ? "Expandir barra lateral" : "Recolher barra lateral"}
+            title={recolhido ? "Expandir barra lateral" : "Recolher barra lateral"}
+            className={`hidden lg:flex items-center gap-2.5 px-3 h-10 rounded-xl text-sm text-white/70 hover:bg-white/10 w-full ${
+              recolhido ? "justify-center px-0" : ""}`}>
+            {recolhido ? <ChevronsRight size={17} aria-hidden /> : <ChevronsLeft size={17} aria-hidden />}
+            <span className={recolhido ? "lg:hidden" : ""}>Recolher</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

@@ -19,7 +19,7 @@ export default async function Configuracoes() {
   const metas = (metasData ?? []) as MetaCategoria[];
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6 max-w-4xl">
       <Cabecalho titulo="Configurações" descricao="Gerencie sua conta, o modelo de orçamento e o menu." />
       <AbasConfiguracoes
         email={user?.email ?? ""}

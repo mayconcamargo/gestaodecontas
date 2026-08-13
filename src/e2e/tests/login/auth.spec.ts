@@ -12,6 +12,7 @@ test.describe("Autenticação", () => {
   });
 
   test("sair redireciona para a tela de entrar e bloqueia rotas internas", async ({ contaNova, page }) => {
+    await page.getByRole("button", { name: "Opções da conta" }).click();
     await page.getByRole("button", { name: "Sair" }).click();
     await page.waitForURL("**/entrar");
 
