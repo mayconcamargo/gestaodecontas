@@ -26,7 +26,7 @@ export function MenuUsuario({ email }: { email: string }) {
       <div ref={ref} className="relative inline-block">
         <button type="button" onClick={() => setAberto((v) => !v)}
           aria-label="Opções da conta" aria-expanded={aberto} aria-haspopup="menu"
-          className="size-10 rounded-full bg-tinta text-white flex items-center justify-center text-sm font-medium shadow-md hover:opacity-90 transition">
+          className="size-10 rounded-full bg-white text-tinta flex items-center justify-center text-sm font-medium shadow-md hover:opacity-90 transition">
           {inicial}
         </button>
 

@@ -33,6 +33,11 @@ alter table public.configuracoes add constraint configuracoes_modelo_orcamento_c
   check (modelo_orcamento in ('50-30-20', 'base-zero'));
 alter table public.configuracoes add column if not exists menu_itens_ocultos text[] not null default '{}';
 
+-- último momento em que o usuário confirmou a leitura do diálogo de
+-- novidades (ver src/lib/atualizacoes.ts) — null = nunca confirmou, então
+-- toda a lista aparece como não vista.
+alter table public.configuracoes add column if not exists atualizacoes_vistas_em timestamptz;
+
 create table if not exists public.categorias (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references auth.users(id) on delete cascade,

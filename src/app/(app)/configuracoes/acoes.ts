@@ -60,6 +60,20 @@ export async function salvarMenuItens(itensOcultos: string[]) {
   return { ok: true };
 }
 
+/** Marca as novidades atuais como lidas (ver src/lib/atualizacoes.ts) — some o alerta no sino até a próxima. */
+export async function confirmarLeituraAtualizacoes() {
+  const supabase = await criarClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
+
+  const { error } = await supabase.from("configuracoes")
+    .upsert({ user_id: user.id, atualizacoes_vistas_em: new Date().toISOString() });
+  if (error) { console.error("Erro ao salvar configurações:", error); return { erro: "Não foi possível salvar agora. Tente de novo." }; }
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 /** Alocação de renda por categoria pro Orçamento Base Zero — substitui a lista inteira a cada salvamento. */
 export async function salvarMetasCategoria(itens: { categoria_id: string; valor_planejado: number }[]) {
   const supabase = await criarClienteServidor();

@@ -11,7 +11,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
 
   const supabase = await criarClienteServidor();
   const [{ data: config }, { data: perfil }, assinatura] = await Promise.all([
-    supabase.from("configuracoes").select("menu_itens_ocultos").eq("user_id", user.id).maybeSingle(),
+    supabase.from("configuracoes").select("menu_itens_ocultos, atualizacoes_vistas_em").eq("user_id", user.id).maybeSingle(),
     supabase.from("perfis").select("status").eq("user_id", user.id).maybeSingle(),
     obterAssinatura(),
   ]);
@@ -32,7 +32,8 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   }
 
   return (
-    <AppShell email={user.email ?? ""} itensOcultos={config?.menu_itens_ocultos ?? []}>
+    <AppShell email={user.email ?? ""} itensOcultos={config?.menu_itens_ocultos ?? []}
+      atualizacoesVistasEm={config?.atualizacoes_vistas_em ?? null}>
       {children}
     </AppShell>
   );

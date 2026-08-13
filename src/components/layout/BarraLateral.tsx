@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -28,13 +27,7 @@ export function BarraLateral({ itensOcultos = [], recolhido = false, aoAlternar 
   const itens = ITENS.filter((i) => i.href === "/configuracoes" || !itensOcultos.includes(i.href));
 
   return (
-    <aside className={`lg:h-screen lg:sticky lg:top-0 bg-tinta text-white flex lg:flex-col gap-1 p-3 lg:p-5 overflow-x-auto transition-[width]`}>
-      <div className="hidden lg:flex items-center justify-between mb-6">
-        <Link href="/dashboard" className={recolhido ? "mx-auto" : ""}>
-          <Image src="/logo-camfinx.png" alt="CamFinx" width={44} height={44} className="rounded-full" />
-        </Link>
-      </div>
-
+    <aside className="lg:sticky lg:top-0 lg:mt-3 lg:min-h-[calc(100vh-4.75rem)] lg:rounded-t-2xl bg-tinta text-white flex lg:flex-col gap-1 p-3 lg:p-5 overflow-x-auto transition-[width]">
       <nav className="flex lg:flex-col gap-1 flex-1">
         {itens.map(({ href, nome, Icone }) => {
           const ativo = caminho.startsWith(href);
