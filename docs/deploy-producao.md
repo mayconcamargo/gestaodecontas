@@ -47,6 +47,7 @@ Sempre que uma mudança mexe em `supabase/schema.sql`:
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role do projeto de produção (usada só no webhook e em rotas sem sessão — nunca em Server Components/Actions normais) |
 | `MERCADOPAGO_ACCESS_TOKEN` | Access token de **produção real** do Mercado Pago (ver seção de pegadinhas abaixo — é fácil pegar o errado) |
 | `NEXT_PUBLIC_SITE_URL` | `https://www.camfinx.online` |
+| `RESEND_API_KEY` | API key do Resend (resend.com), usada pela tela de Suporte (Configurações → Suporte) pra enviar o email com a mensagem do usuário |
 
 ⚠️ **Trocar uma env var na Vercel NÃO redeploya sozinho.** Depois de editar, precisa ir em **Deployments** → menu "⋯" do deployment mais recente → **Redeploy** pra pegar o valor novo.
 
