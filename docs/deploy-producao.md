@@ -92,6 +92,29 @@ Baseado em como publicamos a Fase 2 + assinatura recorrente:
 10. Validar no site de verdade: cadastro, páginas principais, e — se mexeu em pagamento — **completar um pagamento real de teste** (pequeno valor, ex. plano mensal) pra confirmar que o webhook realmente libera o acesso. Isso é o único passo que não dá pra validar 100% sem gastar dinheiro de verdade.
 11. Conferir os logs da Vercel (**Deployments → \[deploy\] → Logs**) se algo não bater — toda falha do webhook fica registrada com `console.error("Erro ao criar assinatura no Mercado Pago:", err)` ou `"Erro ao processar webhook de assinatura do Mercado Pago:"`.
 
+## E-mail transacional (recuperação de senha, confirmação de cadastro)
+
+O Supabase Auth (GoTrue) manda esses e-mails via SMTP configurado em
+**Authentication → Emails → SMTP Settings**. **Nunca usar o Gmail pessoal
+(`smtp.gmail.com`) como servidor SMTP aqui** — o próprio Supabase já avisa
+("designed for sending personal rather than transactional email messages")
+e na prática causa falha real de envio (ver tabela de erros abaixo). Gmail
+não foi feito pra disparo automatizado por um sistema.
+
+**Solução: Resend como provedor de SMTP**, usando um subdomínio dedicado só
+pra e-mail (`mail.camfinx.online`), não o domínio raiz — isso isola a
+reputação de envio (spam/bounce) sem afetar o domínio principal do site.
+
+Passo a passo (feito uma vez, não precisa repetir):
+
+1. Criar conta em [resend.com](https://resend.com) (grátis, 100 e-mails/dia).
+2. **Domains → Add domain** → `mail.camfinx.online` (subdomínio, não `camfinx.online` puro — o próprio Resend recomenda isso).
+3. Região: São Paulo (`sa-east-1`), já que os usuários são do Brasil.
+4. Clicar em **Auto configure** — como o domínio já está na Vercel, o Resend se conecta direto na conta Vercel e cria os registros DNS sozinho (1 MX + 2 TXT, pra SPF/DKIM). Só precisa clicar **Allow** na tela de autorização da Vercel.
+5. Esperar o status do domínio virar **Verified** no Resend (propagação de DNS via Vercel — pode levar minutos a algumas horas).
+6. Só depois de verificado: pegar host/porta/usuário/senha SMTP do Resend e colar em **Supabase → Authentication → Emails → SMTP Settings** (produção), substituindo a config antiga do Gmail. Sender email passa a ser algo como `naoresponda@mail.camfinx.online`.
+7. Testar o fluxo de "Esqueci minha senha" de ponta a ponta em produção depois de trocar.
+
 ## Erros já vistos e como reconhecer
 
 | Sintoma | Causa real | Onde olhar |
@@ -101,3 +124,4 @@ Baseado em como publicamos a Fase 2 + assinatura recorrente:
 | Botão "Confirmar" trava no checkout do Mercado Pago | Provável atraso de propagação logo após ativar credenciais de produção pela primeira vez — tende a resolver em minutos/horas | Checar notificações da conta Mercado Pago (não o painel de developers) |
 | `"Both payer and collector must be real or test users"` | Token de produção configurado é na verdade de uma Conta de Teste | `GET /users/me` com o token, checar `tags` |
 | Página carrega em branco / "This page couldn't load" | Acessou o domínio sem `www.` (só `www.camfinx.online` está configurado como válido na Vercel) | Settings → Domains |
+| "Esqueci minha senha" mostra `{}` ou erro genérico na tela; rede mostra `{code: "unexpected_failure", message: "Error sending recovery email"}` | SMTP de produção configurado com Gmail pessoal, que bloqueia envio automatizado | Supabase → Authentication → Emails → SMTP Settings — trocar pro Resend (ver seção "E-mail transacional" acima). O `{}` na tela já foi endurecido em `src/lib/erroAuth.ts` pra cair numa mensagem genérica em vez de vazar o erro cru do SDK. |

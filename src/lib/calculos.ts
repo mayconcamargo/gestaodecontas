@@ -60,9 +60,11 @@ export function calcularResumo(
   };
 }
 
+export type AcaoAlerta = { texto: string; href?: string };
+
 export type Alerta = {
   nivel: "critico" | "atencao" | "bom";
-  titulo: string; texto: string; acoes: string[];
+  titulo: string; texto: string; acoes: AcaoAlerta[];
 };
 
 /**
@@ -101,7 +103,7 @@ export function gerarDiagnostico(
         nivel: "atencao",
         titulo: `Gasto fora do padrão em ${info.nome}`,
         texto: `Você já gastou ${brl(info.total)} em ${info.nome} este mês — ${(info.total / media).toFixed(1)}x a média dos últimos meses (${brl(media)}).`,
-        acoes: [`Revisar os lançamentos de ${info.nome} este mês`],
+        acoes: [{ texto: `Revisar os lançamentos de ${info.nome} este mês`, href: "/lancamentos" }],
       });
     }
   }
@@ -111,7 +113,7 @@ export function gerarDiagnostico(
       nivel: "atencao",
       titulo: "Cadastre sua renda do mês",
       texto: "Sem renda cadastrada não dá para calcular as metas de 50, 30 e 20 por cento.",
-      acoes: ["Abrir a página Renda e lançar o salário do mês"],
+      acoes: [{ texto: "Abrir a página Renda e lançar o salário do mês", href: "/renda" }],
     });
     return alertas;
   }
@@ -130,9 +132,9 @@ export function gerarDiagnostico(
         ? `${vilao.nome} sozinho consome ${((vilao.total / renda) * 100).toFixed(0)}% do que você ganha. Custo fixo alto não se resolve com força de vontade: muda-se o custo ou a renda.`
         : "Os custos essenciais passaram do limite de 50%.",
       acoes: [
-        "Trocar o maior custo fixo por uma opção menor",
-        "Buscar renda extra para diluir o peso do fixo",
-        "Revisar o que entrou como essencial sem ser",
+        { texto: "Trocar o maior custo fixo por uma opção menor", href: "/lancamentos" },
+        { texto: "Buscar renda extra para diluir o peso do fixo", href: "/renda" },
+        { texto: "Revisar o que entrou como essencial sem ser", href: "/categorias" },
       ],
     });
   }
@@ -147,8 +149,8 @@ export function gerarDiagnostico(
         ? `O maior gasto do grupo é ${vilao.nome}. É a parte mais fácil de cortar sem mudar de vida.`
         : "Os gastos de estilo de vida passaram do limite de 30%.",
       acoes: [
-        "Definir um teto semanal para o grupo Desejos",
-        "Cancelar o que não foi usado nos últimos 30 dias",
+        { texto: "Definir um teto semanal para o grupo Desejos" },
+        { texto: "Cancelar o que não foi usado nos últimos 30 dias", href: "/lancamentos" },
       ],
     });
   }
@@ -160,8 +162,8 @@ export function gerarDiagnostico(
       titulo: "Prioridades abaixo da meta",
       texto: "Dívidas, reserva e investimento são a única parte do método que constrói futuro. Trate como conta a pagar, não como sobra.",
       acoes: [
-        "Agendar a transferência para o dia do salário",
-        "Quitar primeiro a dívida com o juro mais alto",
+        { texto: "Agendar a transferência para o dia do salário", href: "/fixas" },
+        { texto: "Quitar primeiro a dívida com o juro mais alto", href: "/emprestimos" },
       ],
     });
   }
@@ -171,7 +173,7 @@ export function gerarDiagnostico(
       nivel: "critico",
       titulo: "Você gastou mais do que ganhou",
       texto: "O mês fechou no vermelho.",
-      acoes: ["Revisar os lançamentos do grupo Desejos primeiro"],
+      acoes: [{ texto: "Revisar os lançamentos do grupo Desejos primeiro", href: "/lancamentos" }],
     });
   }
 
@@ -180,7 +182,7 @@ export function gerarDiagnostico(
       nivel: "bom",
       titulo: "Mês dentro do método",
       texto: "Os três grupos estão nos limites e as prioridades foram pagas.",
-      acoes: ["Considere subir a fatia de prioridades para 25%"],
+      acoes: [{ texto: "Considere subir a fatia de prioridades para 25%", href: "/configuracoes?aba=modelos" }],
     });
   }
 

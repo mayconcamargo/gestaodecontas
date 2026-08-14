@@ -60,7 +60,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
           <p className="rotulo">Novo</p>
           <h2 className="text-xl">Lançar gastos</h2>
         </div>
-        <p className="text-sm text-fraco">Total desta remessa <span className="num text-tinta">{brl(total)}</span></p>
+        <p className="text-sm text-fraco">Total desta remessa <span className="num text-texto">{brl(total)}</span></p>
       </div>
 
       <div className="hidden md:grid gap-2 md:grid-cols-[130px_1fr_130px_100px_200px_40px] mb-1">

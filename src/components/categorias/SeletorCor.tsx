@@ -43,7 +43,7 @@ export function SeletorCor({ id, value, onChange, compacto = false }: {
       </button>
 
       {aberto && (
-        <div className="absolute z-20 mt-1 p-3 bg-white border border-linha rounded-xl shadow-lg w-56">
+        <div className="absolute z-20 mt-1 p-3 bg-superficie border border-linha rounded-xl shadow-lg w-56">
           <p className="rotulo mb-2">Cores</p>
           <div className="grid grid-cols-8 gap-1.5">
             {PALETA.map((c) => (

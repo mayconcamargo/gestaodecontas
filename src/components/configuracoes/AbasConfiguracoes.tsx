@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import { FormAlterarSenha } from "./FormAlterarSenha";
 import { SecaoModelo } from "./SecaoModelo";
 import { FormMenuItens } from "./FormMenuItens";
+import { FormSuporte } from "./FormSuporte";
 import { BotaoAssinar } from "./BotaoAssinar";
 import { sair } from "@/app/(app)/sessao";
 import { dataBR, brl } from "@/lib/format";
@@ -23,12 +25,13 @@ function diasRestantes(iso: string | null): number {
   return Math.max(0, Math.ceil(ms / (1000 * 60 * 60 * 24)));
 }
 
-type Aba = "perfil" | "modelos" | "menu";
+type Aba = "perfil" | "modelos" | "menu" | "suporte";
 
 const ABAS: { chave: Aba; nome: string }[] = [
   { chave: "perfil", nome: "Meu perfil" },
   { chave: "modelos", nome: "Modelos" },
   { chave: "menu", nome: "Menu" },
+  { chave: "suporte", nome: "Suporte" },
 ];
 
 export function AbasConfiguracoes({
@@ -37,7 +40,9 @@ export function AbasConfiguracoes({
   email: string; criadoEm: string; assinatura: Assinatura; config: Config;
   categorias: Categoria[]; metas: MetaCategoria[]; renda: number; itensOcultos: string[];
 }) {
-  const [aba, setAba] = useState<Aba>("perfil");
+  const paramAba = useSearchParams().get("aba");
+  const abaInicial = ABAS.some((a) => a.chave === paramAba) ? (paramAba as Aba) : "perfil";
+  const [aba, setAba] = useState<Aba>(abaInicial);
 
   return (
     <div className="space-y-4">
@@ -45,7 +50,7 @@ export function AbasConfiguracoes({
         {ABAS.map((a) => (
           <button key={a.chave} type="button" onClick={() => setAba(a.chave)}
             className={`px-4 h-10 text-sm border-b-2 -mb-px transition ${
-              aba === a.chave ? "border-tinta text-tinta font-medium" : "border-transparent text-fraco hover:text-tinta"}`}>
+              aba === a.chave ? "border-tinta text-texto font-medium" : "border-transparent text-fraco hover:text-texto"}`}>
             {a.nome}
           </button>
         ))}
@@ -138,6 +143,8 @@ export function AbasConfiguracoes({
       )}
 
       {aba === "menu" && <FormMenuItens itensOcultos={itensOcultos} />}
+
+      {aba === "suporte" && <FormSuporte email={email} />}
     </div>
   );
 }

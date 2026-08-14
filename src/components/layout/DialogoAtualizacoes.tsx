@@ -26,14 +26,14 @@ export function DialogoAtualizacoes({ titulo, itens, aberto, carregando, onFecha
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onFechar}>
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden max-h-[85vh] flex flex-col"
+      <div className="w-full max-w-lg bg-superficie rounded-2xl shadow-xl overflow-hidden max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 h-16 border-b border-linha shrink-0">
           <div className="flex items-center gap-2.5">
-            <Bell size={19} className="text-tinta" aria-hidden />
+            <Bell size={19} className="text-texto" aria-hidden />
             <h2 className="text-lg">{titulo}</h2>
           </div>
-          <button type="button" onClick={onFechar} aria-label="Fechar" className="text-fraco hover:text-tinta">
+          <button type="button" onClick={onFechar} aria-label="Fechar" className="text-fraco hover:text-texto">
             <X size={20} />
           </button>
         </div>
@@ -68,7 +68,7 @@ export function DialogoAtualizacoes({ titulo, itens, aberto, carregando, onFecha
               Confirmar leitura
             </button>
             <button type="button" onClick={onFechar}
-              className="flex-1 h-10 rounded-xl border border-linha text-sm text-tinta hover:bg-papel transition">
+              className="flex-1 h-10 rounded-xl border border-linha text-sm text-texto hover:bg-papel transition">
               Fechar
             </button>
           </div>

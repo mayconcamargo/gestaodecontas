@@ -86,7 +86,7 @@ export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria;
           <Trash2 size={14} />
         </button>
         {erro && (
-          <span className="absolute right-0 top-full mt-1 z-10 w-52 text-xs text-alerta bg-white border border-linha rounded-lg p-2 shadow-sm">
+          <span className="absolute right-0 top-full mt-1 z-10 w-52 text-xs text-alerta bg-superficie border border-linha rounded-lg p-2 shadow-sm">
             {erro}
           </span>
         )}

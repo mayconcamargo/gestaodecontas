@@ -17,7 +17,7 @@ export function Trilho({ resumo }: { resumo: Resumo }) {
           <h2 className="text-xl">Onde sua renda foi parar</h2>
         </div>
         <p className="text-sm text-fraco">
-          <span className="num text-tinta text-lg">{brl(renda)}</span> de renda
+          <span className="num text-texto text-lg">{brl(renda)}</span> de renda
         </p>
       </div>
 

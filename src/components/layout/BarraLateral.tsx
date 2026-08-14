@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard, ListPlus, Tags, Repeat, Wallet, Calculator, FileText, Settings,
-  ChevronsLeft, ChevronsRight,
+  ChevronsLeft, ChevronsRight, LifeBuoy,
 } from "lucide-react";
 
 const ITENS = [
@@ -27,7 +27,7 @@ export function BarraLateral({ itensOcultos = [], recolhido = false, aoAlternar 
   const itens = ITENS.filter((i) => i.href === "/configuracoes" || !itensOcultos.includes(i.href));
 
   return (
-    <aside className="lg:sticky lg:top-0 lg:mt-3 lg:min-h-[calc(100vh-4.75rem)] lg:rounded-t-2xl bg-tinta text-white flex lg:flex-col gap-1 p-3 lg:p-5 overflow-x-auto transition-[width]">
+    <aside className="lg:mt-3 lg:h-[calc(100%-0.75rem)] lg:rounded-t-2xl bg-tinta text-white flex lg:flex-col gap-1 p-3 lg:p-5 overflow-x-auto lg:overflow-y-auto transition-[width]">
       <nav className="flex lg:flex-col gap-1 flex-1">
         {itens.map(({ href, nome, Icone }) => {
           const ativo = caminho.startsWith(href);
@@ -42,6 +42,15 @@ export function BarraLateral({ itensOcultos = [], recolhido = false, aoAlternar 
           );
         })}
       </nav>
+
+      <div className="lg:pt-4 lg:mt-1 lg:border-t lg:border-white/10">
+        <Link href="/configuracoes?aba=suporte" title={recolhido ? "Suporte" : undefined}
+          className={`flex items-center gap-2.5 px-3 h-10 rounded-xl text-sm whitespace-nowrap transition text-white/70 hover:bg-white/10 ${
+            recolhido ? "lg:justify-center lg:px-0" : ""}`}>
+          <LifeBuoy size={17} aria-hidden className="shrink-0" />
+          <span className={recolhido ? "lg:hidden" : ""}>Suporte</span>
+        </Link>
+      </div>
 
       {aoAlternar && (
         <div className="lg:pt-4 lg:border-t lg:border-white/10">

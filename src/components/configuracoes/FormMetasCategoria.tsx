@@ -35,18 +35,18 @@ export function FormMetasCategoria({ categorias, metas, renda }: {
 
   return (
     <form onSubmit={enviar} className="card space-y-4">
-      <div className="grid grid-cols-3 gap-3 text-center">
-        <div className="rounded-xl border border-linha p-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+        <div className="rounded-xl border border-linha p-3 min-w-0">
           <p className="rotulo mb-1">Renda do mês</p>
-          <p className="num text-lg">{brl(renda)}</p>
+          <p className="num text-lg break-words">{brl(renda)}</p>
         </div>
-        <div className="rounded-xl border border-linha p-3">
+        <div className="rounded-xl border border-linha p-3 min-w-0">
           <p className="rotulo mb-1">Planejado</p>
-          <p className="num text-lg">{brl(totalPlanejado)}</p>
+          <p className="num text-lg break-words">{brl(totalPlanejado)}</p>
         </div>
-        <div className={`rounded-xl border p-3 ${restante === 0 ? "border-prioridade/40" : "border-alerta/40"}`}>
+        <div className={`rounded-xl border p-3 min-w-0 ${restante === 0 ? "border-prioridade/40" : "border-alerta/40"}`}>
           <p className="rotulo mb-1">Restante</p>
-          <p className={`num text-lg ${restante === 0 ? "text-prioridade" : "text-alerta"}`}>{brl(restante)}</p>
+          <p className={`num text-lg break-words ${restante === 0 ? "text-prioridade" : "text-alerta"}`}>{brl(restante)}</p>
         </div>
       </div>
 

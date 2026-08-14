@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
 @theme {
+  /* --color-tinta é a cor de marca (barra lateral, toolbar, botões
+     primários, avatar) — fixa, não muda entre claro/escuro. Texto,
+     fundo de página, fundo de cartão, borda e texto fraco mudam. */
   --color-tinta: #10233a;
+  --color-texto: #10233a;
   --color-papel: #eef1f5;
+  --color-superficie: #ffffff;
   --color-linha: #dde3ec;
   --color-fraco: #5a6b7f;
   --color-necessidade: #1f6feb;
@@ -15,8 +20,28 @@
   --font-mono: var(--fonte-mono), ui-monospace, monospace;
 }
 
+/* Modo escuro: segue o sistema por padrão (só quando não há escolha manual
+   salva via data-theme), ou obedece a escolha manual do usuário guardada em
+   localStorage (ver AlternadorTema.tsx). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-texto: #eef2f7;
+    --color-papel: #0a1220;
+    --color-superficie: #16263b;
+    --color-linha: #263850;
+    --color-fraco: #94a8c2;
+  }
+}
+:root[data-theme="dark"] {
+  --color-texto: #eef2f7;
+  --color-papel: #0a1220;
+  --color-superficie: #16263b;
+  --color-linha: #263850;
+  --color-fraco: #94a8c2;
+}
+
 @layer base {
-  body { @apply bg-papel text-tinta font-sans antialiased; }
+  body { @apply bg-papel text-texto font-sans antialiased; }
   h1, h2, h3 { @apply font-display tracking-tight; }
   ::selection { @apply bg-tinta text-white; }
 
@@ -37,13 +62,16 @@
   /* todo valor em dinheiro usa .num: monoespaçado e com dígitos de mesma largura */
   .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-  .card { @apply bg-white border border-linha rounded-2xl p-5; }
+  .card { @apply bg-superficie border border-linha rounded-2xl p-5; }
   .rotulo { @apply text-[11px] uppercase tracking-[0.14em] text-fraco font-semibold; }
   .label { @apply block text-xs font-medium text-fraco mb-1.5; }
 
   .campo {
-    @apply w-full h-11 rounded-xl border border-linha bg-white px-3 text-sm
+    @apply w-full h-11 rounded-xl border border-linha bg-superficie px-3 text-sm
            outline-none transition focus:border-tinta focus:ring-2 focus:ring-tinta/15;
+  }
+  select.campo option {
+    @apply bg-superficie text-texto;
   }
 
   .btn {
@@ -52,7 +80,7 @@
            focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
            focus-visible:outline-tinta disabled:opacity-40;
   }
-  .btn-claro { @apply bg-white text-tinta border border-linha hover:bg-papel; }
+  .btn-claro { @apply bg-superficie text-texto border border-linha hover:bg-papel; }
   .btn-fantasma { @apply bg-transparent text-fraco hover:text-alerta h-9 px-2; }
 
   /* CTA do plano Pro: gradiente com as duas cores que já marcam o método

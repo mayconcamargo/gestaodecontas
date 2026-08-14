@@ -20,7 +20,7 @@ export function SeletorMes({ mes }: { mes: string }) {
       <button onClick={() => ir(somarMeses(mes, -1))} aria-label="Mês anterior"
         className="btn btn-claro w-10 px-0"><ChevronLeft size={18} /></button>
 
-      <span className="px-3 h-11 inline-flex items-center rounded-xl bg-white border border-linha text-sm font-medium capitalize min-w-44 justify-center">
+      <span className="px-3 h-11 inline-flex items-center rounded-xl bg-superficie text-texto border border-linha text-sm font-medium capitalize min-w-44 justify-center">
         {nomeMes(mes)}
       </span>
 

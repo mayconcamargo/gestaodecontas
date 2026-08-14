@@ -16,7 +16,29 @@ export async function criarContaEEntrar(page: Page, prefixo: string) {
   await page.fill("#confirmar-senha", SENHA_TESTE);
   await page.click('button[type="submit"]');
   await page.waitForURL("**/dashboard", { timeout: 15_000 });
+
+  await fecharDialogoNovidadesSeAberto(page);
   return email;
+}
+
+/**
+ * Conta nova nunca viu nenhuma novidade — o diálogo "Últimas atualizações"
+ * abre sozinho e o backdrop cobre a tela inteira, bloqueando clique em
+ * qualquer coisa atrás dele. "Confirmar leitura" (em vez de só "Fechar")
+ * marca como visto de verdade no banco, então o diálogo não some só por
+ * agora e volta a aparecer num reload — some pro resto do teste inteiro.
+ * Chamar de novo depois de qualquer `page.goto`/reload que possa remontar
+ * o AppShell antes do primeiro `confirmarLeitura` ter sido persistido.
+ */
+export async function fecharDialogoNovidadesSeAberto(page: Page) {
+  const confirmar = page.getByRole("button", { name: "Confirmar leitura" });
+  try {
+    await confirmar.waitFor({ state: "visible", timeout: 3_000 });
+    await confirmar.click();
+    await confirmar.waitFor({ state: "hidden", timeout: 3_000 });
+  } catch {
+    // não abriu (ex.: nada de novo pra essa conta) — segue sem fechar nada.
+  }
 }
 
 type Fixtures = {

@@ -25,7 +25,7 @@ export function AbasEmprestimo({ emprestimos, parcelas }: { emprestimos: Emprest
         {ABAS.map((a) => (
           <button key={a.chave} type="button" onClick={() => setAba(a.chave)}
             className={`px-4 h-10 text-sm border-b-2 -mb-px whitespace-nowrap transition ${
-              aba === a.chave ? "border-tinta text-tinta font-medium" : "border-transparent text-fraco hover:text-tinta"}`}>
+              aba === a.chave ? "border-tinta text-texto font-medium" : "border-transparent text-fraco hover:text-texto"}`}>
             {a.nome}
           </button>
         ))}

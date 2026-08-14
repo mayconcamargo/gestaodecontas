@@ -12,6 +12,18 @@ export type Atualizacao = {
 // de novidades e o histórico do sino usam essa lista direto.
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-08-14",
+    categoria: "interface",
+    titulo: "Diagnóstico com atalhos",
+    descricao: "As sugestões do Diagnóstico no Dashboard agora têm links diretos pra tela certa, cadastrar renda, revisar lançamentos, quitar empréstimos e outras, sem precisar procurar no menu.",
+  },
+  {
+    data: "2026-08-14",
+    categoria: "interface",
+    titulo: "Fale com o suporte",
+    descricao: "Nova aba de Suporte em Configurações (e atalho fixo no menu lateral) pra reportar problemas ou sugerir melhorias direto pelo app, com anexo de prints e vídeos.",
+  },
+  {
     data: "2026-08-13",
     categoria: "interface",
     titulo: "Nova barra superior",

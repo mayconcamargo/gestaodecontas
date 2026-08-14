@@ -31,8 +31,8 @@ export function Moldura({ titulo, subtitulo, children }: {
         </div>
       </section>
 
-      <section className="relative flex items-center justify-center p-6">
-        <div className="w-full max-w-sm bg-white border border-linha rounded-2xl shadow-sm p-6
+      <section className="relative flex items-center justify-center p-6 bg-tinta lg:bg-transparent">
+        <div className="w-full max-w-sm bg-superficie border border-linha rounded-2xl shadow-sm p-6
                         lg:bg-transparent lg:border-0 lg:shadow-none lg:rounded-none lg:p-0">
           {/* versão condensada da vitrine — só no celular, onde o painel escuro fica escondido */}
           <div className="lg:hidden mb-7 flex flex-col items-center text-center">
@@ -48,7 +48,7 @@ export function Moldura({ titulo, subtitulo, children }: {
           {children}
         </div>
 
-        <p className="absolute bottom-4 inset-x-0 text-center text-xs text-fraco">
+        <p className="absolute bottom-4 inset-x-0 text-center text-xs text-white/50 lg:text-fraco">
           © {new Date().getFullYear()} CamFinx. Todos os direitos reservados.
         </p>
       </section>

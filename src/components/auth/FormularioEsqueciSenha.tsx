@@ -76,7 +76,7 @@ export function FormularioEsqueciSenha() {
         </button>
 
         <p className="text-sm text-fraco text-center pt-2">
-          <Link href="/entrar" className="text-tinta underline underline-offset-4">Voltar para entrar</Link>
+          <Link href="/entrar" className="text-texto underline underline-offset-4">Voltar para entrar</Link>
         </p>
       </form>
     );
@@ -86,7 +86,7 @@ export function FormularioEsqueciSenha() {
     return (
       <form onSubmit={confirmarCodigo} className="space-y-4">
         <p className="text-sm text-fraco -mt-1">
-          Enviamos um código para <strong className="text-tinta">{email}</strong>. Confira sua caixa de entrada (e o spam).
+          Enviamos um código para <strong className="text-texto">{email}</strong>. Confira sua caixa de entrada (e o spam).
         </p>
 
         <div>

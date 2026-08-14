@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { criarAssinatura } from "@/app/(app)/configuracoes/pagamento";
+import { abrirCheckout } from "@/lib/abrirCheckout";
 
 export function BotaoAssinar({ periodo, rotulo }: { periodo: "mensal" | "anual"; rotulo: string }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -12,7 +13,7 @@ export function BotaoAssinar({ periodo, rotulo }: { periodo: "mensal" | "anual";
     iniciar(async () => {
       const r = await criarAssinatura(periodo);
       if (r.erro) { setErro(r.erro); return; }
-      if (r.url) window.location.href = r.url;
+      if (r.url) abrirCheckout(r.url);
     });
   }
 

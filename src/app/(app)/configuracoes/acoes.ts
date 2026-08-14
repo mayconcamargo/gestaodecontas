@@ -1,10 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Resend } from "resend";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { ModeloOrcamento } from "@/lib/types";
 
 const ITENS_MENU_VALIDOS = ["/dashboard", "/lancamentos", "/categorias", "/fixas", "/renda", "/emprestimos", "/notas-fiscais"];
+
+const EMAIL_SUPORTE = "camfinxgestaodecontas@gmail.com";
+const EMAIL_REMETENTE = "Suporte CamFinx <suporte@mail.camfinx.online>";
+const ROTULO_TIPO_SUPORTE: Record<string, string> = {
+  problema: "Problema",
+  melhoria: "Sugestão de melhoria",
+  duvida: "Dúvida",
+};
+const ANEXO_QUANTIDADE_MAXIMA = 10;
+const ANEXO_TAMANHO_MAXIMO_TOTAL = 17 * 1024 * 1024;
+const ANEXO_TIPOS_ACEITOS = ["image/", "video/"];
 
 export async function salvarPercentuais(formData: FormData) {
   const supabase = await criarClienteServidor();
@@ -90,5 +102,49 @@ export async function salvarMetasCategoria(itens: { categoria_id: string; valor_
   if (error) { console.error("Erro ao salvar configurações:", error); return { erro: "Não foi possível salvar agora. Tente de novo." }; }
 
   revalidatePath("/configuracoes");
+  return { ok: true };
+}
+
+/** Envia a mensagem do formulário de Suporte por email, com o usuário como reply-to. */
+export async function enviarSuporte(formData: FormData) {
+  const supabase = await criarClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.email) return { erro: "Sua sessão expirou. Entre de novo." };
+
+  const tipo = String(formData.get("tipo") ?? "");
+  const mensagem = String(formData.get("mensagem") ?? "").trim();
+  const rotuloTipo = ROTULO_TIPO_SUPORTE[tipo];
+
+  if (!rotuloTipo) return { erro: "Selecione o tipo de mensagem." };
+  if (mensagem.length < 10) return { erro: "Descreva com mais detalhes (mínimo 10 caracteres)." };
+
+  const arquivos = formData.getAll("anexo").filter((a): a is File => a instanceof File && a.size > 0);
+  let attachments: { filename: string; content: Buffer }[] | undefined;
+  if (arquivos.length > 0) {
+    if (arquivos.length > ANEXO_QUANTIDADE_MAXIMA) {
+      return { erro: `Você pode enviar no máximo ${ANEXO_QUANTIDADE_MAXIMA} anexos.` };
+    }
+    if (arquivos.some((a) => !ANEXO_TIPOS_ACEITOS.some((t) => a.type.startsWith(t)))) {
+      return { erro: "Cada anexo precisa ser uma imagem ou um vídeo." };
+    }
+    if (arquivos.reduce((soma, a) => soma + a.size, 0) > ANEXO_TAMANHO_MAXIMO_TOTAL) {
+      return { erro: "O total dos anexos precisa ficar até 17 MB (limite de envio por email)." };
+    }
+    attachments = await Promise.all(
+      arquivos.map(async (a) => ({ filename: a.name, content: Buffer.from(await a.arrayBuffer()) }))
+    );
+  }
+
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const { error } = await resend.emails.send({
+    from: EMAIL_REMETENTE,
+    to: EMAIL_SUPORTE,
+    replyTo: user.email,
+    subject: `[Suporte CamFinx] ${rotuloTipo}`,
+    text: `De: ${user.email}\nTipo: ${rotuloTipo}\n\n${mensagem}`,
+    attachments,
+  });
+  if (error) { console.error("Erro ao enviar suporte:", error); return { erro: "Não foi possível enviar agora. Tente de novo." }; }
+
   return { ok: true };
 }

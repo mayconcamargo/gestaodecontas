@@ -31,7 +31,7 @@ export function CampoSenha({
           type="button"
           onClick={() => setVisivel((v) => !v)}
           aria-label={visivel ? "Esconder senha" : "Mostrar senha"}
-          className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-fraco hover:text-tinta"
+          className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-fraco hover:text-texto"
         >
           {visivel ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
         </button>

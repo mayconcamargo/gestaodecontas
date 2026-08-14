@@ -19,7 +19,7 @@ export function CampoArquivo({ label, accept, onChange, id }: {
   return (
     <div className="campo h-auto min-h-11 flex items-center gap-3 py-1.5">
       <button type="button" onClick={() => inputRef.current?.click()}
-        className="h-8 px-3 rounded-lg border border-linha bg-papel text-xs font-medium text-tinta
+        className="h-8 px-3 rounded-lg border border-linha bg-papel text-xs font-medium text-texto
                    shrink-0 cursor-pointer transition hover:bg-linha/40">
         {label}
       </button>

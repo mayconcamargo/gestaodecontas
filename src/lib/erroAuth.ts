@@ -17,11 +17,19 @@ const MENSAGENS_EXATAS: Record<string, string> = {
  * algumas mensagens interpolam o valor digitado (ex.: o e-mail), então nunca
  * batem 100% com um mapa de strings fixas.
  */
+const MENSAGEM_GENERICA = "Não foi possível concluir agora por um erro inesperado do servidor. Tente novamente em instantes; se continuar, entre em contato com o suporte.";
+
 export function mensagemErroAuth(mensagem: string | undefined | null): string {
-  if (!mensagem || typeof mensagem !== "string") {
-    return "Não foi possível concluir agora por um erro inesperado. Tente novamente em instantes.";
-  }
+  if (!mensagem || typeof mensagem !== "string") return MENSAGEM_GENERICA;
+  // Em alguns erros (ex.: "unexpected_failure" do GoTrue), o SDK do Supabase
+  // entrega uma mensagem "quebrada" — vazia ou o próprio objeto de detalhes
+  // virando texto tipo "{}" — em vez do texto legível. Isso já aconteceu de
+  // verdade em produção (recuperação de senha) e mostrava literalmente "{}"
+  // pro usuário; aqui a gente barra qualquer coisa que pareça um dump bruto.
+  if (/^\s*\{.*\}\s*$/.test(mensagem) || mensagem.trim() === "") return MENSAGEM_GENERICA;
   if (MENSAGENS_EXATAS[mensagem]) return MENSAGENS_EXATAS[mensagem];
+  const cooldown = mensagem.match(/for security purposes.*after (\d+) seconds?/i);
+  if (cooldown) return `Por segurança, você só pode pedir isso de novo em ${cooldown[1]} segundos.`;
   if (/rate limit|too many requests/i.test(mensagem)) {
     return "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.";
   }

@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none px-4">
         {toasts.map((t) => (
           <div key={t.id} role="status"
-            className={`pointer-events-auto flex items-center gap-2.5 bg-white rounded-xl shadow-lg border-l-4 pl-3 pr-2 py-2.5 text-sm max-w-sm ${
+            className={`pointer-events-auto flex items-center gap-2.5 bg-superficie rounded-xl shadow-lg border-l-4 pl-3 pr-2 py-2.5 text-sm max-w-sm ${
               t.tipo === "sucesso" ? "border-prioridade" : "border-alerta"}`}>
             {t.tipo === "sucesso" ? (
               <span className="shrink-0 size-5 rounded-full bg-prioridade text-white flex items-center justify-center">
@@ -41,9 +41,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             ) : (
               <AlertCircle size={18} className="text-alerta shrink-0" />
             )}
-            <span className="text-tinta">{t.mensagem}</span>
+            <span className="text-texto">{t.mensagem}</span>
             <button type="button" onClick={() => remover(t.id)} aria-label="Fechar"
-              className="text-fraco hover:text-tinta ml-1 shrink-0">
+              className="text-fraco hover:text-texto ml-1 shrink-0">
               <X size={14} />
             </button>
           </div>

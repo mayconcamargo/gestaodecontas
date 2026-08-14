@@ -26,11 +26,12 @@ export function EvolucaoMensal({ dados }: { dados: Ponto[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={dados} margin={{ left: 0, right: 4 }}>
             <XAxis dataKey="rotulo" tickLine={false} axisLine={false}
-              tick={{ fontSize: 12, fill: "#5A6B7F" }} />
+              tick={{ fontSize: 12, fill: "var(--color-fraco)" }} />
             <YAxis tickFormatter={formatarEixoValor} tickLine={false} axisLine={false}
-              width={92} tick={{ fontSize: 11, fill: "#5A6B7F" }} />
-            <Tooltip formatter={(v) => brl(Number(v))} cursor={{ fill: "#EEF1F5" }}
-              contentStyle={{ borderRadius: 12, border: "1px solid #DDE3EC", fontSize: 13 }} />
+              width={92} tick={{ fontSize: 11, fill: "var(--color-fraco)" }} />
+            <Tooltip formatter={(v) => brl(Number(v))} cursor={{ fill: "var(--color-papel)" }}
+              contentStyle={{ borderRadius: 12, border: "1px solid var(--color-linha)", fontSize: 13,
+                background: "var(--color-superficie)", color: "var(--color-texto)" }} />
             <Bar dataKey="necessidade" name="Necessidades" stackId="a" fill={COR_BUCKET.necessidade} />
             <Bar dataKey="desejo" name="Desejos" stackId="a" fill={COR_BUCKET.desejo} />
             <Bar dataKey="prioridade" name="Prioridades" stackId="a" fill={COR_BUCKET.prioridade}
@@ -66,7 +67,7 @@ export function PizzaCategorias({ dados }: { dados: Fatia[] }) {
           <h2 className="text-xl">Para onde foi, por categoria</h2>
         </div>
         {isolada && (
-          <button type="button" className="text-xs text-fraco underline underline-offset-4 hover:text-tinta"
+          <button type="button" className="text-xs text-fraco underline underline-offset-4 hover:text-texto"
             onClick={() => setIsolada(null)}>
             Mostrar todas
           </button>
@@ -80,14 +81,15 @@ export function PizzaCategorias({ dados }: { dados: Fatia[] }) {
               {exibidos.map((d) => <Cell key={d.nome} fill={d.cor} />)}
             </Pie>
             <Tooltip formatter={(v) => brl(Number(v))}
-              contentStyle={{ borderRadius: 12, border: "1px solid #DDE3EC", fontSize: 13 }} />
+              contentStyle={{ borderRadius: 12, border: "1px solid var(--color-linha)", fontSize: 13,
+                background: "var(--color-superficie)", color: "var(--color-texto)" }} />
             <Legend iconType="circle" iconSize={8}
               onClick={(entrada) => setIsolada((atual) => (atual === entrada.value ? null : entrada.value ?? null))}
               formatter={(v) => (
                 <span
                   style={{
                     fontSize: 12, cursor: "pointer",
-                    color: isolada && isolada !== v ? "#98A6B8" : "#10233A",
+                    color: isolada && isolada !== v ? "var(--color-fraco)" : "var(--color-texto)",
                   }}
                 >
                   {v}
@@ -122,9 +124,10 @@ export function LancamentosPorStatus({ dados }: { dados: Fatia[] }) {
               {dados.map((d) => <Cell key={d.nome} fill={d.cor} />)}
             </Pie>
             <Tooltip formatter={(v) => `${v} lançamento(s)`}
-              contentStyle={{ borderRadius: 12, border: "1px solid #DDE3EC", fontSize: 13 }} />
+              contentStyle={{ borderRadius: 12, border: "1px solid var(--color-linha)", fontSize: 13,
+                background: "var(--color-superficie)", color: "var(--color-texto)" }} />
             <Legend iconType="circle" iconSize={8}
-              formatter={(v) => <span style={{ fontSize: 12, color: "#10233A" }}>{v}</span>} />
+              formatter={(v) => <span style={{ fontSize: 12, color: "var(--color-texto)" }}>{v}</span>} />
           </PieChart>
         </ResponsiveContainer>
       </div>
@@ -153,14 +156,15 @@ export function LancamentosPorCategoria({ dados }: { dados: CategoriaContagem[] 
           <BarChart data={dados} layout="vertical" margin={{ left: 0, right: 56, top: 4, bottom: 4 }}>
             <XAxis type="number" hide />
             <YAxis type="category" dataKey="nome" width={110} tickLine={false} axisLine={false}
-              tick={{ fontSize: 12, fill: "#5A6B7F" }} />
-            <Tooltip formatter={(v) => `${v} lançamento(s)`} cursor={{ fill: "#EEF1F5" }}
-              contentStyle={{ borderRadius: 12, border: "1px solid #DDE3EC", fontSize: 13 }} />
+              tick={{ fontSize: 12, fill: "var(--color-fraco)" }} />
+            <Tooltip formatter={(v) => `${v} lançamento(s)`} cursor={{ fill: "var(--color-papel)" }}
+              contentStyle={{ borderRadius: 12, border: "1px solid var(--color-linha)", fontSize: 13,
+                background: "var(--color-superficie)", color: "var(--color-texto)" }} />
             <Bar dataKey="quantidade" radius={[0, 6, 6, 0]}>
               {dados.map((d) => <Cell key={d.nome} fill={d.cor} />)}
               <LabelList dataKey="quantidade" position="right"
                 formatter={(v) => { const n = Number(v) || 0; return `${n} (${((n / total) * 100).toFixed(1)}%)`; }}
-                style={{ fontSize: 12, fill: "#10233A" }} />
+                style={{ fontSize: 12, fill: "var(--color-texto)" }} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>

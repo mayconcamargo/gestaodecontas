@@ -65,7 +65,7 @@ export default async function Dashboard({
         <LancamentosPorStatus dados={porStatus} />
         <LancamentosPorCategoria dados={porCategoriaContagem} />
       </div>
-      <Diagnostico alertas={alertas} />
+      <Diagnostico alertas={alertas} mes={mes} />
     </div>
   );
 }

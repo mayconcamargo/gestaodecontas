@@ -11,7 +11,7 @@ export function Cabecalho({ titulo, descricao, mes, acao, voltarPara, beta }: {
       <div>
         {voltarPara && (
           <Link href={voltarPara}
-            className="inline-flex items-center gap-1 text-sm text-fraco hover:text-tinta mb-2">
+            className="inline-flex items-center gap-1 text-sm text-fraco hover:text-texto mb-2">
             <ArrowLeft size={15} /> Voltar
           </Link>
         )}

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { criarAssinatura } from "@/app/(app)/configuracoes/pagamento";
+import { abrirCheckout } from "@/lib/abrirCheckout";
 import { sair } from "@/app/(app)/sessao";
 import { brl } from "@/lib/format";
 import { PRECOS } from "@/lib/types";
@@ -24,7 +25,7 @@ export function GatePlano({ email, motivo }: { email: string; motivo: string }) 
     iniciar(async () => {
       const r = await criarAssinatura(periodo);
       if (r.erro) { setErro(r.erro); setCarregando(null); return; }
-      if (r.url) window.location.href = r.url;
+      if (r.url) abrirCheckout(r.url);
     });
   }
 

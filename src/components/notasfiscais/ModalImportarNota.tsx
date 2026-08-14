@@ -114,12 +114,12 @@ export function ModalImportarNota({ onFechar, categorias, bloquearPadrao }: {
 
   return (
     <div className="fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4" onClick={onFechar}>
-      <div className="bg-white rounded-2xl shadow-lg w-full max-w-lg max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-superficie rounded-2xl shadow-lg w-full max-w-lg max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-5 pb-0">
           <h2 className="text-xl flex items-center gap-2">
             <Upload size={18} /> Importar Nota Fiscal
           </h2>
-          <button type="button" onClick={onFechar} className="text-fraco hover:text-tinta" aria-label="Fechar">
+          <button type="button" onClick={onFechar} className="text-fraco hover:text-texto" aria-label="Fechar">
             <X size={20} />
           </button>
         </div>
@@ -143,16 +143,12 @@ export function ModalImportarNota({ onFechar, categorias, bloquearPadrao }: {
               {abaOrigem === "pdf" ? (
                 <>
                   <label className="label" htmlFor="arquivo-nota">Arquivo PDF da Nota Fiscal</label>
-                  <div className="flex gap-2">
-                    <div className="flex-1">
-                      <CampoArquivo id="arquivo-nota" label="Escolher arquivo" accept=".pdf" onChange={setArquivo} />
-                    </div>
-                    <button type="button" className="btn shrink-0" onClick={processar} disabled={pendente}>
-                      {pendente ? "Processando..." : "Processar"}
-                    </button>
-                  </div>
+                  <CampoArquivo id="arquivo-nota" label="Escolher arquivo" accept=".pdf" onChange={setArquivo} />
+                  <button type="button" className="btn w-full mt-2" onClick={processar} disabled={pendente}>
+                    {pendente ? "Processando..." : "Processar"}
+                  </button>
                   <div className="mt-4 rounded-xl bg-papel p-3 text-xs text-fraco space-y-1">
-                    <p className="font-medium text-tinta mb-1">Como funciona?</p>
+                    <p className="font-medium text-texto mb-1">Como funciona?</p>
                     <p>• Faça upload de uma nota fiscal em PDF (NFC-e, NF-e)</p>
                     <p>• O sistema tenta extrair os produtos e preços automaticamente</p>
                     <p>• Você revisa e ajusta antes de confirmar a importação</p>

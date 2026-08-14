@@ -93,7 +93,7 @@ export function FormularioAuth({ modo }: { modo: "entrar" | "criar" }) {
         {modo === "criar" && <ChecklistSenha senha={senha} />}
         {modo === "entrar" && (
           <p className="text-right mt-1.5">
-            <Link href="/esqueci-senha" className="text-xs text-fraco underline underline-offset-4 hover:text-tinta">
+            <Link href="/esqueci-senha" className="text-xs text-fraco underline underline-offset-4 hover:text-texto">
               Esqueci minha senha
             </Link>
           </p>
@@ -134,9 +134,9 @@ export function FormularioAuth({ modo }: { modo: "entrar" | "criar" }) {
 
       <p className="text-sm text-fraco text-center pt-2">
         {modo === "entrar" ? (
-          <>Ainda não tem conta? <Link href="/criar-conta" className="text-tinta underline underline-offset-4">Criar agora</Link></>
+          <>Ainda não tem conta? <Link href="/criar-conta" className="text-texto underline underline-offset-4">Criar agora</Link></>
         ) : (
-          <>Já tem conta? <Link href="/entrar" className="text-tinta underline underline-offset-4">Entrar</Link></>
+          <>Já tem conta? <Link href="/entrar" className="text-texto underline underline-offset-4">Entrar</Link></>
         )}
       </p>
     </form>
