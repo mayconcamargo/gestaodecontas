@@ -1,8 +1,8 @@
 import { LinhaLancamento } from "./LinhaLancamento";
-import type { Categoria, Lancamento } from "@/lib/types";
+import type { Categoria, Lancamento, SubcontaExterna } from "@/lib/types";
 
-export function TabelaLancamentos({ itens, categorias, bloquearPadrao }: {
-  itens: Lancamento[]; categorias: Categoria[]; bloquearPadrao: boolean;
+export function TabelaLancamentos({ itens, categorias, subcontas, contaRendaId, bloquearPadrao }: {
+  itens: Lancamento[]; categorias: Categoria[]; subcontas: SubcontaExterna[]; contaRendaId: string | null; bloquearPadrao: boolean;
 }) {
   if (!itens.length) {
     return (
@@ -28,7 +28,8 @@ export function TabelaLancamentos({ itens, categorias, bloquearPadrao }: {
         </thead>
         <tbody>
           {itens.map((item) => (
-            <LinhaLancamento key={item.id} item={item} categorias={categorias} bloquearPadrao={bloquearPadrao} />
+            <LinhaLancamento key={item.id} item={item} categorias={categorias} subcontas={subcontas}
+              contaRendaId={contaRendaId} bloquearPadrao={bloquearPadrao} />
           ))}
         </tbody>
       </table>

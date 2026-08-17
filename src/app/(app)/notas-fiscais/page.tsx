@@ -18,7 +18,7 @@ export default async function NotasFiscaisPage() {
 
   return (
     <div className="space-y-6">
-      <Cabecalho titulo="Notas Fiscais" beta
+      <Cabecalho titulo="Notas Fiscais" beta ajuda="notas-fiscais"
         descricao="Gerencie suas notas fiscais importadas e compare preços." />
       <PainelNotasFiscais notas={notas} produtos={produtos} categorias={categorias} bloquearPadrao={false} />
     </div>

@@ -12,6 +12,24 @@ export type Atualizacao = {
 // de novidades e o histórico do sino usam essa lista direto.
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-08-17",
+    categoria: "interface",
+    titulo: "Manual do CamFinx",
+    descricao: "Nova página de Manual (atalho fixo no menu lateral, e um \"?\" no topo de cada tela) com o passo a passo e prints de cada parte do app.",
+  },
+  {
+    data: "2026-08-17",
+    categoria: "interface",
+    titulo: "Pagamento com débito e crédito",
+    descricao: "Ao marcar um lançamento como pago, agora dá pra dizer se foi um gasto normal (débito) ou uma transferência/investimento pra outra conta (crédito). Marque uma subconta como \"conta de renda\" em Patrimônio pra não precisar escolher de onde sai toda vez.",
+  },
+  {
+    data: "2026-08-17",
+    categoria: "interface",
+    titulo: "Patrimônio",
+    descricao: "Novo módulo (Beta) pra acompanhar o saldo fora do mês corrente: cadastre suas contas, investimentos e cofrinhos, com saldo atualizado à mão ou importado de um extrato .ofx. Dá pra usar esse saldo como sua Renda também.",
+  },
+  {
     data: "2026-08-14",
     categoria: "interface",
     titulo: "Diagnóstico com atalhos",

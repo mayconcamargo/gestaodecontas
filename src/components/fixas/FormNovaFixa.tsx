@@ -2,14 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { criarFixa } from "@/app/(app)/fixas/acoes";
-import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
+import { BUCKETS, ROTULO_BUCKET, type Categoria, type SubcontaExterna } from "@/lib/types";
+import { SeletorSubconta } from "@/components/patrimonio/SeletorSubconta";
 import { useToast } from "@/components/layout/ToastProvider";
 
-export function FormNovaFixa({ categorias, bloquearPadrao }: { categorias: Categoria[]; bloquearPadrao: boolean }) {
+export function FormNovaFixa({ categorias, subcontas, bloquearPadrao }: {
+  categorias: Categoria[]; subcontas: SubcontaExterna[]; bloquearPadrao: boolean;
+}) {
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
   const [dia, setDia] = useState("10");
   const [categoriaId, setCategoriaId] = useState("");
+  const [subcontaId, setSubcontaId] = useState("");
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -30,6 +34,7 @@ export function FormNovaFixa({ categorias, bloquearPadrao }: { categorias: Categ
     formData.set("valor", valor);
     formData.set("dia_vencimento", dia);
     formData.set("categoria_id", categoriaId);
+    if (subcontaId) formData.set("subconta_saida_id", subcontaId);
 
     iniciar(async () => {
       const r = await criarFixa(formData);
@@ -42,7 +47,7 @@ export function FormNovaFixa({ categorias, bloquearPadrao }: { categorias: Categ
   }
 
   return (
-    <form onSubmit={enviar} className="card grid gap-3 md:grid-cols-[1fr_140px_110px_220px_auto] md:items-end">
+    <form onSubmit={enviar} className="card grid gap-3 lg:grid-cols-[1fr_140px_110px_200px_180px_auto] lg:items-end">
       <div className="relative">
         <label className="label" htmlFor="descricao">Descrição *</label>
         <input id="descricao" className={`campo ${semDescricao ? "border-alerta" : ""}`}
@@ -77,10 +82,14 @@ export function FormNovaFixa({ categorias, bloquearPadrao }: { categorias: Categ
         </select>
         {semCategoria && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
       </div>
+      <div>
+        <label className="label" htmlFor="subconta-fixa">Débito</label>
+        <SeletorSubconta id="subconta-fixa" subcontas={subcontas} value={subcontaId} onChange={setSubcontaId} />
+      </div>
       <button className="btn" disabled={categorias.length === 0 || salvando}>
         {salvando ? "Adicionando..." : "Adicionar conta fixa"}
       </button>
-      {erro && <p className="md:col-span-5 text-sm text-alerta">{erro}</p>}
+      {erro && <p className="lg:col-span-6 text-sm text-alerta">{erro}</p>}
     </form>
   );
 }

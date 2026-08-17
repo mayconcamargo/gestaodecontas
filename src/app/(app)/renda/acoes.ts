@@ -63,3 +63,17 @@ export async function excluirReceita(id: string) {
   revalidatePath("/dashboard");
   return { ok: true };
 }
+
+/** Liga/desliga: renda do método = saldo atual do Patrimônio (em vez da soma das entradas de Renda). */
+export async function salvarUsarPatrimonioComoRenda(usar: boolean) {
+  const supabase = await criarClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
+
+  const { error } = await supabase.from("configuracoes")
+    .upsert({ user_id: user.id, usar_patrimonio_como_renda: usar });
+  if (error) return { erro: "Não foi possível salvar essa configuração." };
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

@@ -46,6 +46,8 @@ export class LancamentosPage {
   }
 
   get mensagem() {
-    return this.page.locator("span.text-prioridade, span.text-alerta").first();
+    // Sucesso vira toast global (role="status", ver ToastProvider); erro fica
+    // num span local (text-alerta) no próprio formulário.
+    return this.page.locator('[role="status"], span.text-alerta').first();
   }
 }

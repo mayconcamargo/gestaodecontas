@@ -11,7 +11,7 @@ export default async function Categorias() {
 
   return (
     <div className="space-y-6">
-      <Cabecalho titulo="Categorias" descricao="Toda categoria pertence a um dos três grupos do método." />
+      <Cabecalho titulo="Categorias" ajuda="categorias" descricao="Toda categoria pertence a um dos três grupos do método." />
 
       <FormNovaCategoria />
 

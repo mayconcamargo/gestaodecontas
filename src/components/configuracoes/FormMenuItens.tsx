@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, ListPlus, Tags, Repeat, Wallet, Calculator, FileText } from "lucide-react";
+import { LayoutDashboard, ListPlus, Tags, Repeat, Wallet, Calculator, FileText, Landmark } from "lucide-react";
 import { salvarMenuItens } from "@/app/(app)/configuracoes/acoes";
 import { useToast } from "@/components/layout/ToastProvider";
 
@@ -14,6 +14,7 @@ const ITENS = [
   { href: "/renda", nome: "Renda", Icone: Wallet },
   { href: "/emprestimos", nome: "Empréstimos", Icone: Calculator },
   { href: "/notas-fiscais", nome: "Notas Fiscais", Icone: FileText },
+  { href: "/patrimonio", nome: "Patrimônio", Icone: Landmark },
 ];
 
 export function FormMenuItens({ itensOcultos }: { itensOcultos: string[] }) {

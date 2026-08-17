@@ -2,12 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { criarReceita } from "@/app/(app)/renda/acoes";
+import { SeletorSubconta } from "@/components/patrimonio/SeletorSubconta";
+import type { SubcontaExterna } from "@/lib/types";
 import { useToast } from "@/components/layout/ToastProvider";
 
-export function FormNovaReceita({ mes }: { mes: string }) {
+export function FormNovaReceita({ mes, subcontas }: { mes: string; subcontas: SubcontaExterna[] }) {
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
   const [recorrente, setRecorrente] = useState(true);
+  const [subcontaId, setSubcontaId] = useState("");
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -15,6 +18,14 @@ export function FormNovaReceita({ mes }: { mes: string }) {
 
   const semDescricao = tentouSalvar && !descricao.trim();
   const semValor = tentouSalvar && !valor.trim();
+
+  function usarSaldoDaConta(id: string) {
+    setSubcontaId(id);
+    const sub = subcontas.find((s) => s.id === id);
+    if (!sub) return;
+    setValor(Number(sub.saldo).toFixed(2).replace(".", ","));
+    if (!descricao.trim()) setDescricao(sub.nome);
+  }
 
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -33,6 +44,7 @@ export function FormNovaReceita({ mes }: { mes: string }) {
       if (r?.erro) { setErro(r.erro); return; }
       setDescricao("");
       setValor("");
+      setSubcontaId("");
       setTentouSalvar(false);
       mostrarToast("Renda cadastrada!");
     });
@@ -60,6 +72,14 @@ export function FormNovaReceita({ mes }: { mes: string }) {
       <button className="btn" disabled={salvando}>
         {salvando ? "Adicionando..." : "Adicionar renda"}
       </button>
+
+      {subcontas.length > 0 && (
+        <div className="md:col-span-4 max-w-xs">
+          <label className="label" htmlFor="subconta-renda">Ou usar o saldo de uma conta do Patrimônio</label>
+          <SeletorSubconta id="subconta-renda" subcontas={subcontas} value={subcontaId} onChange={usarSaldoDaConta}
+            placeholder="Selecionar conta..." />
+        </div>
+      )}
       {erro && <p className="md:col-span-4 text-sm text-alerta">{erro}</p>}
     </form>
   );

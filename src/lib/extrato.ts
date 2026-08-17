@@ -53,6 +53,25 @@ export function parseOfx(conteudo: string): ResultadoParse {
   return { transacoes };
 }
 
+/**
+ * Saldo declarado no próprio extrato OFX (tag <LEDGERBAL>, padrão em todo
+ * banco) — usado pra pré-preencher o saldo de uma subconta em Patrimônio
+ * sem o usuário precisar digitar/consultar o valor à mão.
+ */
+export function extrairSaldoOfx(conteudo: string): { saldo: number; dataEm: string | null } | null {
+  const inicio = conteudo.search(/<LEDGERBAL>/i);
+  if (inicio === -1) return null;
+  const bloco = conteudo.slice(inicio, inicio + 300); // BALAMT/DTASOF sempre logo em seguida
+
+  const balRaw = extrairTag(bloco, "BALAMT");
+  if (!balRaw) return null;
+  const saldo = Number(balRaw.replace(",", "."));
+  if (!Number.isFinite(saldo)) return null;
+
+  const dataRaw = extrairTag(bloco, "DTASOF");
+  return { saldo, dataEm: dataRaw ? parseDataOfx(dataRaw) : null };
+}
+
 // ---------- CSV ----------
 // Sem padrão entre bancos — detecta delimitador e casa o cabeçalho por
 // palavras-chave conhecidas em português. Se não reconhecer as 3 colunas

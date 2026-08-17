@@ -1,8 +1,10 @@
 // Grava UM vídeo único percorrendo os mesmos cenários cobertos pela suíte
 // e2e (src/e2e/*.spec.ts), incluindo a Fase 2 (Configurações em abas,
-// Simulador de Empréstimo, Notas Fiscais). Não substitui os testes
-// automatizados — é só para gerar material de demonstração (ex.: vídeo
-// para divulgação).
+// Simulador de Empréstimo, Notas Fiscais) e a leva mais recente: Patrimônio
+// (contas/subcontas/conta de renda), o diálogo de pagamento por débito e
+// crédito, integração Renda<->Patrimônio, Suporte, Manual e feedback por
+// tela. Não substitui os testes automatizados — é só para gerar material de
+// demonstração (ex.: vídeo para divulgação).
 //
 // Uso: node scripts/gravar-video-e2e.mjs
 // Pré-requisito: o app precisa estar rodando em http://localhost:3000
@@ -25,6 +27,20 @@ const emailUnico = (prefixo) =>
   `demo.${prefixo}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.com`;
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Conta nova nunca viu nenhuma novidade — o diálogo "Últimas atualizações" abre
+// sozinho e o backdrop cobre a tela inteira, bloqueando clique em qualquer coisa
+// atrás dele (mesmo problema já visto nos testes e2e, ver fixtures.ts).
+async function fecharDialogoNovidadesSeAberto(page) {
+  const confirmar = page.getByRole("button", { name: "Confirmar leitura" });
+  try {
+    await confirmar.waitFor({ state: "visible", timeout: 3_000 });
+    await confirmar.click();
+    await confirmar.waitFor({ state: "hidden", timeout: 3_000 });
+  } catch {
+    // não abriu — segue sem fechar nada.
+  }
+}
 
 async function main() {
   console.log("Verificando se o app está no ar em", BASE_URL, "...");
@@ -77,6 +93,7 @@ async function main() {
     await passo("Enviando o cadastro");
     await page.click('button[type="submit"]');
     await page.waitForURL("**/dashboard", { timeout: 20_000 });
+    await fecharDialogoNovidadesSeAberto(page);
     await pausa(1000);
 
     await passo("Conferindo categorias padrão já cadastradas");
@@ -93,7 +110,37 @@ async function main() {
     await page.click('button:has-text("Adicionar categoria")');
     await pausa(900);
 
-    // ---------- 3. Renda ----------
+    // ---------- 3. Patrimônio (contas, subcontas, conta de renda) ----------
+    await passo("Indo para Patrimônio (Beta) — cadastrando um banco e suas contas");
+    await page.goto(`${BASE_URL}/patrimonio`, { waitUntil: "networkidle" });
+    await page.fill("#nome-conta", "Nubank");
+    await page.click('button:has-text("Adicionar conta")');
+    await pausa(900);
+
+    await passo("Adicionando a subconta 'Conta corrente' com saldo inicial");
+    const cartaoNubank = page.locator("section", { has: page.getByRole("heading", { name: "Nubank" }) });
+    await cartaoNubank.getByRole("button", { name: "Nova subconta" }).click();
+    const formSubconta = cartaoNubank.locator("form");
+    await formSubconta.locator("input.campo").first().fill("Conta corrente");
+    await formSubconta.locator('input[inputmode="decimal"]').fill("1.000,00");
+    await formSubconta.getByRole("button", { name: "Criar subconta" }).click();
+    await pausa(900);
+
+    await passo("Marcando 'Conta corrente' como conta de renda (usada nos pagamentos por débito)");
+    await page.locator("li", { hasText: "Conta corrente" }).first()
+      .getByRole("button", { name: /Marcar Conta corrente como conta de renda/ }).click();
+    await pausa(1000);
+
+    await passo("Adicionando uma segunda subconta (investimento), pra usar num pagamento por crédito");
+    await cartaoNubank.getByRole("button", { name: "Nova subconta" }).click();
+    const formSubconta2 = cartaoNubank.locator("form");
+    await formSubconta2.locator("input.campo").first().fill("Reserva CDB");
+    await formSubconta2.locator("select.campo").selectOption("investimento");
+    await formSubconta2.locator('input[inputmode="decimal"]').fill("0,00");
+    await formSubconta2.getByRole("button", { name: "Criar subconta" }).click();
+    await pausa(1000);
+
+    // ---------- 4. Renda ----------
     await passo("Indo para Renda e testando validação obrigatória");
     await page.goto(`${BASE_URL}/renda`, { waitUntil: "networkidle" });
     await page.click('button:has-text("Adicionar renda")');
@@ -105,7 +152,20 @@ async function main() {
     await page.click('button:has-text("Adicionar renda")');
     await pausa(1000);
 
-    // ---------- 4. Contas fixas ----------
+    await passo("Usando o saldo de uma conta do Patrimônio como renda, em vez de digitar");
+    await page.selectOption("#subconta-renda", { label: "Conta corrente" }).catch(() => {});
+    await pausa(1000);
+    await page.click('button:has-text("Adicionar renda")');
+    await pausa(900);
+
+    await passo("Ligando 'Usar saldo do Patrimônio como minha renda' (renda sempre igual ao saldo total)");
+    await page.getByRole("switch", { name: "Usar saldo do Patrimônio como renda" }).click();
+    await pausa(1200);
+    await passo("Desligando de novo — volta a somar as entradas cadastradas");
+    await page.getByRole("switch", { name: "Usar saldo do Patrimônio como renda" }).click();
+    await pausa(900);
+
+    // ---------- 5. Contas fixas ----------
     await passo("Indo para Contas fixas e testando validação obrigatória");
     await page.goto(`${BASE_URL}/fixas`, { waitUntil: "networkidle" });
     await page.click('button:has-text("Adicionar conta fixa")');
@@ -130,6 +190,13 @@ async function main() {
     await page.click('button:has-text("Salvar")');
     await pausa(1000);
 
+    await passo("Marcando a conta fixa gerada (Aluguel) como paga — abre o diálogo de débito/crédito");
+    await page.getByRole("button", { name: "A pagar" }).first().click();
+    await pausa(900);
+    await passo("Débito é o padrão: debita direto da conta marcada como renda (Conta corrente)");
+    await page.click('button:has-text("Confirmar pagamento")');
+    await pausa(1000);
+
     await passo("Lançando um gasto com milhar (1.500,00)");
     await page.fill('input[aria-label="Descrição"]', "Aluguel avulso");
     await page.fill('input[aria-label="Valor"]', "1.500,00");
@@ -148,6 +215,24 @@ async function main() {
     await page.locator('select[aria-label="Categoria"]').nth(1).selectOption({ index: 1 });
     await pausa(900);
     await page.click('button:has-text("Salvar")');
+    await pausa(1000);
+
+    // ---------- 5a. Diálogo de pagamento: Crédito (transferência/investimento pra outra conta) ----------
+    await passo("Lançando uma aplicação mensal, já marcada como 'A pagar'");
+    await page.locator('button[aria-label="Situação"]').first().click();
+    await page.fill('input[aria-label="Descrição"]', "Aplicação mensal");
+    await page.fill('input[aria-label="Valor"]', "200,00");
+    await page.locator('select[aria-label="Categoria"]').selectOption({ label: "Investimentos" });
+    await page.click('button:has-text("Salvar")');
+    await pausa(1000);
+
+    await passo("Marcando como paga e escolhendo Crédito — sai da conta de renda, entra na Reserva CDB");
+    await page.getByRole("button", { name: "A pagar" }).first().click();
+    await pausa(700);
+    await page.getByRole("radio", { name: /Crédito/ }).click();
+    await page.locator('select[aria-label="Crédito"]').selectOption({ label: "Reserva CDB" });
+    await pausa(700);
+    await page.click('button:has-text("Confirmar pagamento")');
     await pausa(1000);
 
     // ---------- 5b. Detecção de anomalia: histórico pequeno + gasto disparado na mesma categoria ----------
@@ -238,6 +323,32 @@ async function main() {
     await page.click('button:has-text("Menu")');
     await pausa(1400);
 
+    await passo("Abrindo a aba Suporte — reportar problema/sugestão por e-mail, com anexos");
+    await page.click('button:has-text("Suporte")');
+    await pausa(1400);
+
+    // ---------- 5g. Manual e feedback por tela ----------
+    await passo("Abrindo o Manual do CamFinx — passo a passo e prints de cada tela");
+    await page.goto(`${BASE_URL}/ajuda`, { waitUntil: "networkidle" });
+    await pausa(1400);
+    await page.mouse.wheel(0, 600);
+    await pausa(900);
+
+    await passo("Dando feedback numa seção do Manual (escala de 1 a 5 carinhas)");
+    const botaoFeedback = page.getByRole("button", { name: "Dar feedback sobre essa tela" }).first();
+    await botaoFeedback.scrollIntoViewIfNeeded();
+    await botaoFeedback.hover();
+    await pausa(700);
+    await page.getByRole("button", { name: "Ótimo" }).first().click();
+    await pausa(1000);
+
+    await passo("No Dashboard, abrindo a ajuda contextual da tela (ícone '?')");
+    await page.goto(`${BASE_URL}/dashboard`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /Ajuda sobre a tela/ }).click();
+    await pausa(1400);
+    await page.getByRole("button", { name: "Fechar" }).click();
+    await pausa(500);
+
     // ---------- 6. Dashboard ----------
     await passo("Voltando ao Dashboard — trilho, gráficos e o alerta de gasto fora do padrão em Petshop");
     await page.goto(`${BASE_URL}/dashboard`, { waitUntil: "networkidle" });
@@ -266,7 +377,9 @@ async function main() {
     await pausa(500);
 
     // ---------- 8. Logout e proteção de rotas ----------
-    await passo("Saindo da conta");
+    await passo("Abrindo o menu de conta e saindo");
+    await page.getByRole("button", { name: "Opções da conta" }).click();
+    await pausa(600);
     await page.getByRole("button", { name: "Sair" }).click();
     await page.waitForURL("**/entrar");
     await pausa(700);

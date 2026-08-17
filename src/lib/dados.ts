@@ -4,33 +4,46 @@ import type { Bucket, Categoria, Config, Lancamento, Receita } from "./types";
 
 const CONFIG_PADRAO: Config = {
   pct_necessidades: 50, pct_desejos: 30, pct_prioridades: 20,
-  modelo_orcamento: "50-30-20", menu_itens_ocultos: [],
+  modelo_orcamento: "50-30-20", menu_itens_ocultos: [], usar_patrimonio_como_renda: false,
+  subconta_renda_id: null,
 };
 
 export async function carregarMes(mes: string) {
   const supabase = await criarClienteServidor();
   const { inicio, fim } = intervaloMes(mes);
 
-  const [lanc, rec, cfg, cats] = await Promise.all([
+  const [lanc, rec, cfg, cats, subcontas] = await Promise.all([
     supabase.from("lancamentos")
       .select("*, categorias(id, nome, bucket, cor)")
       .gte("data", inicio).lte("data", fim)
       .order("data", { ascending: false }),
     supabase.from("receitas").select("*").lte("competencia", inicio),
     supabase.from("configuracoes")
-      .select("pct_necessidades, pct_desejos, pct_prioridades, modelo_orcamento, menu_itens_ocultos").maybeSingle(),
+      .select("pct_necessidades, pct_desejos, pct_prioridades, modelo_orcamento, menu_itens_ocultos, usar_patrimonio_como_renda, subconta_renda_id")
+      .maybeSingle(),
     supabase.from("categorias").select("*").order("bucket").order("nome"),
+    supabase.from("subcontas_externas").select("saldo"),
   ]);
 
   const receitas = ((rec.data ?? []) as Receita[])
     .filter((r) => r.recorrente || r.competencia === inicio);
 
+  const config = (cfg.data ?? CONFIG_PADRAO) as Config;
+
+  // "não tenho renda fixa que cai todo mês" — quando ligado, a renda usada
+  // no método inteiro (Trilho, metas, Diagnóstico) é sempre o saldo atual
+  // do Patrimônio, recalculado na hora, em vez da soma das entradas de
+  // Renda daquele mês (que ainda ficam registradas, só não contam pro cálculo).
+  const renda = config.usar_patrimonio_como_renda
+    ? (subcontas.data ?? []).reduce((s, sc) => s + Number(sc.saldo), 0)
+    : receitas.reduce((s, r) => s + Number(r.valor), 0);
+
   return {
     lancamentos: (lanc.data ?? []) as Lancamento[],
     categorias: (cats.data ?? []) as Categoria[],
     receitas,
-    renda: receitas.reduce((s, r) => s + Number(r.valor), 0),
-    config: (cfg.data ?? CONFIG_PADRAO) as Config,
+    renda,
+    config,
   };
 }
 

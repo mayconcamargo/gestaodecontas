@@ -9,7 +9,7 @@ import type { Config, Lancamento } from "@/lib/types";
 
 const CONFIG: Config = {
   pct_necessidades: 50, pct_desejos: 30, pct_prioridades: 20,
-  modelo_orcamento: "50-30-20", menu_itens_ocultos: [],
+  modelo_orcamento: "50-30-20", menu_itens_ocultos: [], usar_patrimonio_como_renda: false, subconta_renda_id: null,
 };
 const RENDA = 10_000; // alta o bastante pra nenhum bucket estourar com os valores usados abaixo
 
@@ -18,6 +18,7 @@ function lancamento(valor: number, categoriaId = "cat-streaming", nome = "Stream
     id: `l-${Math.random()}`, data: "2026-08-01", descricao: nome, valor,
     categoria_id: categoriaId, tipo: "variavel", pago: true, observacao: null,
     categorias: { id: categoriaId, nome, bucket: "desejo", cor: "#000" },
+    subconta_saida_id: null, subconta_entrada_id: null,
   };
 }
 

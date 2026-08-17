@@ -28,7 +28,9 @@ test.describe("Responsividade — nenhuma página gera scroll horizontal", () =>
       test(`${caminho} renderiza sem estourar a viewport em ${nome} (${width}x${height})`, async ({ contaNova, page }) => {
         await page.setViewportSize({ width, height });
         await page.goto(caminho);
-        await expect(page.getByRole("heading", { name: titulo })).toBeVisible();
+        // exact: true porque /renda também tem um h2 "Suas metas com essa renda",
+        // que a busca por substring de "Renda" também casava (strict mode violation).
+        await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeVisible();
 
         // não pode haver scroll horizontal (largura do documento não passa da viewport)
         const overflow = await page.evaluate(

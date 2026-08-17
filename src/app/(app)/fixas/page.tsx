@@ -3,7 +3,7 @@ import { FormNovaFixa } from "@/components/fixas/FormNovaFixa";
 import { LinhaFixa } from "@/components/fixas/LinhaFixa";
 import { BotaoGerarFixas } from "@/components/fixas/BotaoGerarFixas";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { type Categoria, type DespesaFixa } from "@/lib/types";
+import { type Categoria, type DespesaFixa, type SubcontaExterna } from "@/lib/types";
 import { brl, competenciaAtual, nomeMes } from "@/lib/format";
 
 export default async function Fixas({
@@ -12,19 +12,21 @@ export default async function Fixas({
   const { mes = competenciaAtual() } = await searchParams;
   const supabase = await criarClienteServidor();
 
-  const [{ data: fixasData }, { data: catsData }] = await Promise.all([
+  const [{ data: fixasData }, { data: catsData }, { data: subcontasData }] = await Promise.all([
     supabase.from("despesas_fixas")
       .select("*, categorias(id, nome, bucket, cor)").order("dia_vencimento"),
     supabase.from("categorias").select("*").order("nome"),
+    supabase.from("subcontas_externas").select("*, contas_externas(nome)").order("nome"),
   ]);
 
   const fixas = (fixasData ?? []) as DespesaFixa[];
   const categorias = (catsData ?? []) as Categoria[];
+  const subcontas = (subcontasData ?? []) as SubcontaExterna[];
   const totalAtivo = fixas.filter((f) => f.ativo).reduce((s, f) => s + Number(f.valor), 0);
 
   return (
     <div className="space-y-6">
-      <Cabecalho titulo="Contas fixas"
+      <Cabecalho titulo="Contas fixas" ajuda="contas-fixas"
         descricao={`${brl(totalAtivo)} por mês em contas ativas`} mes={mes}
         acao={<BotaoGerarFixas mes={mes} />} />
 
@@ -34,7 +36,7 @@ export default async function Fixas({
         </p>
       )}
 
-      <FormNovaFixa categorias={categorias} bloquearPadrao={false} />
+      <FormNovaFixa categorias={categorias} subcontas={subcontas} bloquearPadrao={false} />
 
       <section className="card">
         {fixas.length === 0 ? (
@@ -44,7 +46,7 @@ export default async function Fixas({
         ) : (
           <ul className="divide-y divide-linha">
             {fixas.map((f) => (
-              <LinhaFixa key={f.id} fixa={f} categorias={categorias} bloquearPadrao={false} />
+              <LinhaFixa key={f.id} fixa={f} categorias={categorias} subcontas={subcontas} bloquearPadrao={false} />
             ))}
           </ul>
         )}

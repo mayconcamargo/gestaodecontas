@@ -52,6 +52,21 @@ async function main() {
   await page.click('button[type="submit"]');
   await page.waitForURL("**/dashboard", { timeout: 20_000 });
 
+  // conta nova abre sozinha o diálogo de "Últimas atualizações", cujo backdrop
+  // cobre a tela inteira e bloqueia qualquer clique atrás dele — fecha antes
+  // de seguir (mesmo problema já visto na suíte e2e, ver fixtures.ts).
+  try {
+    const confirmarLeitura = page.getByRole("button", { name: "Confirmar leitura" });
+    await confirmarLeitura.waitFor({ state: "visible", timeout: 5_000 });
+    await confirmarLeitura.click();
+    // espera o botão sumir de verdade — só aí a chamada ao servidor (que
+    // persiste atualizacoes_vistas_em) terminou; sem isso, um goto()
+    // logo em seguida corta a chamada pela metade e o diálogo volta.
+    await confirmarLeitura.waitFor({ state: "hidden", timeout: 5_000 });
+  } catch {
+    // não abriu — segue.
+  }
+
   // categorias próprias
   await page.goto(`${BASE_URL}/categorias`, { waitUntil: "networkidle" });
   for (const [nome, bucket] of [["Petshop", "desejo"], ["Assinaturas", "desejo"]]) {
@@ -88,6 +103,29 @@ async function main() {
   await page.click('button:has-text("Gerar contas do mês")');
   await page.waitForLoadState("networkidle");
   await capturar("contas-fixas");
+
+  // patrimônio — uma conta (banco) com duas subcontas, pra mostrar o agrupamento
+  await page.goto(`${BASE_URL}/patrimonio`, { waitUntil: "networkidle" });
+  await page.fill("#nome-conta", "Nubank");
+  await page.click('button:has-text("Adicionar conta")');
+  await pausa(500);
+
+  await page.click('button:has-text("Nova subconta")');
+  const formSubconta1 = page.locator("form").last();
+  await formSubconta1.locator("input.campo").first().fill("Conta corrente");
+  await formSubconta1.locator("select.campo").selectOption("conta_corrente");
+  await formSubconta1.locator('input[inputmode="decimal"]').fill("3.200,00");
+  await formSubconta1.getByRole("button", { name: "Criar subconta" }).click();
+  await pausa(500);
+
+  await page.click('button:has-text("Nova subconta")');
+  const formSubconta2 = page.locator("form").last();
+  await formSubconta2.locator("input.campo").first().fill("Reserva CDB");
+  await formSubconta2.locator("select.campo").selectOption("investimento");
+  await formSubconta2.locator('input[inputmode="decimal"]').fill("12.000,00");
+  await formSubconta2.getByRole("button", { name: "Criar subconta" }).click();
+  await pausa(500);
+  await capturar("patrimonio");
 
   // lançamentos variados (deixa os gráficos do dashboard bonitos)
   await page.goto(`${BASE_URL}/lancamentos`, { waitUntil: "networkidle" });
@@ -150,6 +188,9 @@ async function main() {
   await page.click('button:has-text("Menu")');
   await pausa(500);
   await capturar("configuracoes-menu");
+  await page.click('button:has-text("Suporte")');
+  await pausa(500);
+  await capturar("configuracoes-suporte");
 
   await browser.close();
   console.log("\nCapturas salvas em:", pastaSaida);

@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { ModeloOrcamento } from "@/lib/types";
 
-const ITENS_MENU_VALIDOS = ["/dashboard", "/lancamentos", "/categorias", "/fixas", "/renda", "/emprestimos", "/notas-fiscais"];
+const ITENS_MENU_VALIDOS = ["/dashboard", "/lancamentos", "/categorias", "/fixas", "/renda", "/emprestimos", "/notas-fiscais", "/patrimonio"];
 
 const EMAIL_SUPORTE = "camfinxgestaodecontas@gmail.com";
 const EMAIL_REMETENTE = "Suporte CamFinx <suporte@mail.camfinx.online>";

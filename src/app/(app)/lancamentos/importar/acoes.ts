@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { garantirAcesso } from "@/lib/planos";
 import { parseExtrato } from "@/lib/extrato";
+import { ajustarSaldoSubconta } from "@/lib/patrimonio";
 
 const TAMANHO_MAXIMO = 5 * 1024 * 1024; // 5 MB
 
@@ -44,8 +45,13 @@ export type ItemImportacao = {
   data: string; descricao: string; valor: number; categoria_id: string; fitid: string | null; pago: boolean;
 };
 
-/** Grava os lançamentos revisados/categorizados — mesmas regras do lançamento manual (limite do plano, categoria padrão bloqueada). */
-export async function importarLancamentos(itens: ItemImportacao[]) {
+/**
+ * Grava os lançamentos revisados/categorizados — mesmas regras do lançamento
+ * manual (limite do plano, categoria padrão bloqueada). `subcontaSaidaId`
+ * é opcional e vale pro extrato inteiro (faz sentido: um arquivo de extrato
+ * é sempre de uma conta só) — quem já nasce pago desconta na hora.
+ */
+export async function importarLancamentos(itens: ItemImportacao[], subcontaSaidaId?: string | null) {
   const permitidoPlano = await garantirAcesso();
   if (!permitidoPlano.ok) return { erro: permitidoPlano.mensagem };
 
@@ -65,6 +71,7 @@ export async function importarLancamentos(itens: ItemImportacao[]) {
     tipo: "variavel" as const,
     fitid: i.fitid,
     pago: i.pago,
+    subconta_saida_id: subcontaSaidaId || null,
   }));
 
   const { error } = await supabase.from("lancamentos").insert(linhas);
@@ -76,7 +83,13 @@ export async function importarLancamentos(itens: ItemImportacao[]) {
     return { erro: "Não foi possível importar os lançamentos." };
   }
 
+  if (subcontaSaidaId) {
+    const totalPago = linhas.filter((l) => l.pago).reduce((s, l) => s + l.valor, 0);
+    await ajustarSaldoSubconta(supabase, subcontaSaidaId, -totalPago);
+  }
+
   revalidatePath("/lancamentos");
   revalidatePath("/dashboard");
+  revalidatePath("/patrimonio");
   return { ok: linhas.length };
 }

@@ -33,6 +33,7 @@ export type Receita = {
 export type DespesaFixa = {
   id: string; descricao: string; valor: number; dia_vencimento: number;
   categoria_id: string; ativo: boolean; categorias?: Categoria | null;
+  subconta_saida_id: string | null;
 };
 
 export type Lancamento = {
@@ -40,6 +41,8 @@ export type Lancamento = {
   categoria_id: string; tipo: "fixa" | "variavel"; pago: boolean;
   observacao: string | null; categorias?: Categoria | null;
   fitid?: string | null;
+  subconta_saida_id: string | null;
+  subconta_entrada_id: string | null;
 };
 
 export type ModeloOrcamento = "50-30-20" | "base-zero";
@@ -48,6 +51,8 @@ export type Config = {
   pct_necessidades: number; pct_desejos: number; pct_prioridades: number;
   modelo_orcamento: ModeloOrcamento;
   menu_itens_ocultos: string[];
+  usar_patrimonio_como_renda: boolean;
+  subconta_renda_id: string | null;
 };
 
 export const ROTULO_MODELO: Record<ModeloOrcamento, { nome: string; descricao: string }> = {
@@ -91,6 +96,24 @@ export type ProdutoNota = {
   id: string; nota_fiscal_id: string; nome_produto: string;
   quantidade: number; valor_unitario: number; valor_total: number;
   notas_fiscais?: { estabelecimento: string | null; data_compra: string | null } | null;
+};
+
+export type TipoSubconta = "conta_corrente" | "poupanca" | "investimento" | "cofrinho" | "outro";
+
+export const ROTULO_TIPO_SUBCONTA: Record<TipoSubconta, string> = {
+  conta_corrente: "Conta corrente",
+  poupanca: "Conta poupança",
+  investimento: "Investimento",
+  cofrinho: "Cofrinho",
+  outro: "Outro",
+};
+
+export type ContaExterna = { id: string; nome: string; cor: string };
+
+export type SubcontaExterna = {
+  id: string; conta_id: string; nome: string; tipo: TipoSubconta;
+  saldo: number; atualizado_em: string;
+  contas_externas?: { nome: string } | null;
 };
 
 export const BUCKETS: Bucket[] = ["necessidade", "desejo", "prioridade"];

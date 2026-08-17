@@ -20,7 +20,7 @@ export default async function Configuracoes() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <Cabecalho titulo="Configurações" descricao="Gerencie sua conta, o modelo de orçamento e o menu." />
+      <Cabecalho titulo="Configurações" ajuda="configuracoes" descricao="Gerencie sua conta, o modelo de orçamento e o menu." />
       <AbasConfiguracoes
         email={user?.email ?? ""}
         criadoEm={user?.created_at ?? new Date().toISOString()}

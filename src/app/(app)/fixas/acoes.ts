@@ -18,6 +18,7 @@ export async function criarFixa(formData: FormData) {
   if (!(valor >= 0)) return { erro: "Valor inválido." };
 
   const categoriaId = String(formData.get("categoria_id"));
+  const subcontaId = String(formData.get("subconta_saida_id") ?? "") || null;
 
   const { error } = await supabase.from("despesas_fixas").insert({
     user_id: user.id,
@@ -25,6 +26,7 @@ export async function criarFixa(formData: FormData) {
     valor,
     dia_vencimento: Number(formData.get("dia_vencimento")),
     categoria_id: categoriaId,
+    subconta_saida_id: subcontaId,
   });
   if (error) return { erro: "Não foi possível criar a conta fixa." };
 
@@ -34,6 +36,7 @@ export async function criarFixa(formData: FormData) {
 
 export async function editarFixa(id: string, dados: {
   descricao: string; valor: number; dia_vencimento: number; categoria_id: string;
+  subconta_saida_id?: string | null;
 }) {
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
@@ -49,6 +52,7 @@ export async function editarFixa(id: string, dados: {
       valor: dados.valor,
       dia_vencimento: dados.dia_vencimento,
       categoria_id: dados.categoria_id,
+      subconta_saida_id: dados.subconta_saida_id || null,
     })
     .eq("id", id);
   if (error) return { erro: "Não foi possível salvar as alterações." };
@@ -103,6 +107,7 @@ export async function gerarFixasDoMes(mes: string) {
       tipo: "fixa" as const,
       pago: false,
       despesa_fixa_id: f.id,
+      subconta_saida_id: f.subconta_saida_id,
     }));
 
   if (novos.length) {

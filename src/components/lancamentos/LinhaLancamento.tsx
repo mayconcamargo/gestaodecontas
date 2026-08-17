@@ -3,14 +3,17 @@
 import { useState, useTransition } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { editarLancamento, excluirLancamento, alternarPago } from "@/app/(app)/lancamentos/acoes";
-import { BUCKETS, ROTULO_BUCKET, COR_BUCKET, type Categoria, type Lancamento } from "@/lib/types";
+import { BUCKETS, ROTULO_BUCKET, COR_BUCKET, type Categoria, type Lancamento, type SubcontaExterna } from "@/lib/types";
 import { brl, dataBR, parseValor } from "@/lib/format";
+import { DialogoPagamento } from "./DialogoPagamento";
 import { useToast } from "@/components/layout/ToastProvider";
 
-export function LinhaLancamento({ item, categorias, bloquearPadrao }: {
-  item: Lancamento; categorias: Categoria[]; bloquearPadrao: boolean;
+export function LinhaLancamento({ item, categorias, subcontas, contaRendaId, bloquearPadrao }: {
+  item: Lancamento; categorias: Categoria[]; subcontas: SubcontaExterna[]; contaRendaId: string | null; bloquearPadrao: boolean;
 }) {
+  const contaRenda = subcontas.find((s) => s.id === contaRendaId) ?? null;
   const [editando, setEditando] = useState(false);
+  const [dialogoPagamento, setDialogoPagamento] = useState(false);
   const [data, setData] = useState(item.data);
   const [descricao, setDescricao] = useState(item.descricao);
   const [valor, setValor] = useState(String(item.valor).replace(".", ","));
@@ -44,10 +47,22 @@ export function LinhaLancamento({ item, categorias, bloquearPadrao }: {
   }
 
   function alternar() {
+    if (!item.pago) { setDialogoPagamento(true); return; }
     iniciar(async () => {
-      const r = await alternarPago(item.id, !item.pago);
+      const r = await alternarPago(item.id, false);
       if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
-      mostrarToast(item.pago ? "Marcado como a pagar." : "Marcado como pago!");
+      mostrarToast("Marcado como a pagar.");
+    });
+  }
+
+  function confirmarPagamento(saida: string, entrada: string) {
+    iniciar(async () => {
+      const r = await alternarPago(item.id, true, {
+        subconta_saida_id: saida || null, subconta_entrada_id: entrada || null,
+      });
+      if (r?.erro) { mostrarToast(r.erro, "erro"); return; }
+      setDialogoPagamento(false);
+      mostrarToast("Marcado como pago!");
     });
   }
 
@@ -120,6 +135,12 @@ export function LinhaLancamento({ item, categorias, bloquearPadrao }: {
           </button>
         </div>
       </td>
+
+      {dialogoPagamento && (
+        <DialogoPagamento descricao={item.descricao} valor={Number(item.valor)} subcontas={subcontas} contaRenda={contaRenda}
+          saidaInicial={item.subconta_saida_id ?? ""} entradaInicial={item.subconta_entrada_id ?? ""}
+          pendente={pendente} onConfirmar={confirmarPagamento} onFechar={() => setDialogoPagamento(false)} />
+      )}
     </tr>
   );
 }

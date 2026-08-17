@@ -3,17 +3,21 @@
 import { useState, useTransition } from "react";
 import { Upload, Check } from "lucide-react";
 import { analisarExtrato, importarLancamentos, type TransacaoParaRevisao } from "@/app/(app)/lancamentos/importar/acoes";
-import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
+import { BUCKETS, ROTULO_BUCKET, type Categoria, type SubcontaExterna } from "@/lib/types";
 import { brl, dataBR } from "@/lib/format";
 import { CampoArquivo } from "@/components/layout/CampoArquivo";
+import { SeletorSubconta } from "@/components/patrimonio/SeletorSubconta";
 import { useToast } from "@/components/layout/ToastProvider";
 
 type LinhaRevisao = TransacaoParaRevisao & { incluir: boolean; categoriaId: string; pago: boolean };
 
-export function ImportarExtrato({ categorias, bloquearPadrao }: { categorias: Categoria[]; bloquearPadrao: boolean }) {
+export function ImportarExtrato({ categorias, subcontas, bloquearPadrao }: {
+  categorias: Categoria[]; subcontas: SubcontaExterna[]; bloquearPadrao: boolean;
+}) {
   const [fase, setFase] = useState<"upload" | "revisao" | "concluido">("upload");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [linhas, setLinhas] = useState<LinhaRevisao[]>([]);
+  const [subcontaSaidaId, setSubcontaSaidaId] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [resumoImportacao, setResumoImportacao] = useState<number | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -53,7 +57,7 @@ export function ImportarExtrato({ categorias, bloquearPadrao }: { categorias: Ca
     if (itens.some((i) => !i.categoria_id)) { setErro("Toda transação marcada precisa de uma categoria escolhida."); return; }
 
     iniciar(async () => {
-      const r = await importarLancamentos(itens);
+      const r = await importarLancamentos(itens, subcontaSaidaId || null);
       if (r?.erro) { setErro(r.erro); return; }
       setResumoImportacao(r.ok ?? 0);
       setFase("concluido");
@@ -65,6 +69,7 @@ export function ImportarExtrato({ categorias, bloquearPadrao }: { categorias: Ca
     setFase("upload");
     setArquivo(null);
     setLinhas([]);
+    setSubcontaSaidaId("");
     setErro(null);
     setResumoImportacao(null);
   }
@@ -100,7 +105,12 @@ export function ImportarExtrato({ categorias, bloquearPadrao }: { categorias: Ca
 
   return (
     <section className="card">
-      <h2 className="text-xl mb-4">Revisar transações</h2>
+      <h2 className="text-xl mb-1">Revisar transações</h2>
+      <div className="mb-4 max-w-xs">
+        <label className="label" htmlFor="subconta-extrato">Débito (opcional; vale pro extrato inteiro)</label>
+        <SeletorSubconta id="subconta-extrato" subcontas={subcontas} value={subcontaSaidaId}
+          onChange={setSubcontaSaidaId} rotulo="saida" />
+      </div>
 
       <div className="hidden md:grid gap-2 md:grid-cols-[24px_100px_1fr_110px_88px_200px] mb-1">
         <span />

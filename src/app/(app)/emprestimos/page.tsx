@@ -16,7 +16,7 @@ export default async function EmprestimosPage() {
 
   return (
     <div className="space-y-6">
-      <Cabecalho titulo="Simulador de Empréstimo" beta
+      <Cabecalho titulo="Simulador de Empréstimo" beta ajuda="emprestimos"
         descricao="Simule, registre e acompanhe empréstimos que você fez pra alguém ou pegou emprestado." />
       <AbasEmprestimo emprestimos={emprestimos} parcelas={parcelas} />
     </div>

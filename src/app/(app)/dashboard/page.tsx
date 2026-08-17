@@ -1,22 +1,32 @@
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { Trilho } from "@/components/dashboard/Trilho";
 import { CardsBuckets } from "@/components/dashboard/CardsBuckets";
+import { CardPatrimonio } from "@/components/dashboard/CardPatrimonio";
 import { Diagnostico } from "@/components/dashboard/Diagnostico";
 import { EvolucaoMensal, PizzaCategorias, LancamentosPorStatus, LancamentosPorCategoria } from "@/components/dashboard/Graficos";
 import { carregarMes, serieMeses, mediaGastoPorCategoria } from "@/lib/dados";
 import { calcularResumo, gerarDiagnostico } from "@/lib/calculos";
 import { competenciaAtual, brl } from "@/lib/format";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import type { ContaExterna, SubcontaExterna } from "@/lib/types";
 
 export default async function Dashboard({
   searchParams,
 }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes = competenciaAtual() } = await searchParams;
+  const supabase = await criarClienteServidor();
 
-  const [{ lancamentos, renda, config }, serie, medias] = await Promise.all([
+  const [{ lancamentos, renda, config }, serie, medias, { data: contasData }, { data: subcontasData }] = await Promise.all([
     carregarMes(mes),
     serieMeses(mes),
     mediaGastoPorCategoria(mes),
+    supabase.from("contas_externas").select("*"),
+    supabase.from("subcontas_externas").select("saldo"),
   ]);
+
+  const contasExternas = (contasData ?? []) as ContaExterna[];
+  const totalPatrimonio = ((subcontasData ?? []) as Pick<SubcontaExterna, "saldo">[])
+    .reduce((soma, s) => soma + Number(s.saldo), 0);
 
   const resumo = calcularResumo(lancamentos, renda, config);
   const alertas = gerarDiagnostico(resumo, lancamentos, medias);
@@ -54,9 +64,11 @@ export default async function Dashboard({
         titulo="Dashboard"
         descricao={`Gasto no mês: ${brl(resumo.totalGasto)} · Sobra: ${brl(resumo.sobra)}`}
         mes={mes}
+        ajuda="dashboard"
       />
       <Trilho resumo={resumo} />
       <CardsBuckets resumo={resumo} />
+      <CardPatrimonio total={totalPatrimonio} qtdContas={contasExternas.length} />
       <div className="grid lg:grid-cols-2 gap-4">
         <EvolucaoMensal dados={serie} />
         <PizzaCategorias dados={fatias} />
