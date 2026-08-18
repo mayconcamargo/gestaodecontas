@@ -15,12 +15,4 @@ export class DashboardPage {
   alertaAnomalia(nomeCategoria: string) {
     return this.tituloAlerta(`Gasto fora do padrão em ${nomeCategoria}`);
   }
-
-  get graficosBloqueadosCard() {
-    return this.page.getByText("é um recurso do plano Pro vitalício.").first();
-  }
-
-  get linkUpgrade() {
-    return this.page.getByRole("link", { name: "Fazer upgrade" });
-  }
 }

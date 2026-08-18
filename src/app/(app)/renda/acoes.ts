@@ -3,12 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { parseValor } from "@/lib/format";
-import { garantirAcesso } from "@/lib/planos";
 
 export async function criarReceita(formData: FormData) {
-  const permitido = await garantirAcesso();
-  if (!permitido.ok) return { erro: permitido.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };

@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { garantirAcesso } from "@/lib/planos";
 import { parseNotaFiscal, gerarLancamentosDaNota, type ItemNota, type FormaPagamento } from "@/lib/notaFiscal";
 
 const TAMANHO_MAXIMO = 8 * 1024 * 1024; // 8 MB
@@ -67,9 +66,6 @@ export type DadosImportarNota = {
 };
 
 export async function importarNota(dados: DadosImportarNota) {
-  const permitido = await garantirAcesso();
-  if (!permitido.ok) return { erro: permitido.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };

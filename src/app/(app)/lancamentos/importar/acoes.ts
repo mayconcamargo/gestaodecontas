@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { garantirAcesso } from "@/lib/planos";
 import { parseExtrato } from "@/lib/extrato";
 import { ajustarSaldoSubconta } from "@/lib/patrimonio";
 
@@ -14,9 +13,6 @@ export type TransacaoParaRevisao = {
 
 /** Lê e interpreta o arquivo (OFX/CSV), mas não grava nada — só devolve as transações pra revisão. */
 export async function analisarExtrato(formData: FormData) {
-  const permitido = await garantirAcesso();
-  if (!permitido.ok) return { erro: permitido.mensagem };
-
   const arquivo = formData.get("arquivo");
   if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Selecione um arquivo de extrato (.ofx ou .csv)." };
   if (arquivo.size > TAMANHO_MAXIMO) return { erro: "Arquivo muito grande (máximo 5 MB)." };
@@ -52,9 +48,6 @@ export type ItemImportacao = {
  * é sempre de uma conta só) — quem já nasce pago desconta na hora.
  */
 export async function importarLancamentos(itens: ItemImportacao[], subcontaSaidaId?: string | null) {
-  const permitidoPlano = await garantirAcesso();
-  if (!permitidoPlano.ok) return { erro: permitidoPlano.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };

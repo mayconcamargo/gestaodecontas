@@ -2,29 +2,6 @@ export type Bucket = "necessidade" | "desejo" | "prioridade";
 
 export type Categoria = { id: string; nome: string; bucket: Bucket; cor: string; padrao?: boolean };
 
-export type Plano = "trial" | "mensal" | "anual";
-export type StatusAssinatura = "ativa" | "pendente" | "cancelada" | "atrasada";
-export type StatusConta = "ativo" | "inativo";
-
-export type Assinatura = {
-  plano: Plano;
-  status: StatusAssinatura;
-  trial_termina_em: string | null;
-  proximo_vencimento: string | null;
-};
-
-/** Preços por período: valor promocional atual e valor de tabela (riscado na UI). */
-export const PRECOS = {
-  mensal: { promocional: 29.9, tabela: 35.9 },
-  anual: { promocional: 99.9, tabela: 199.9 },
-} as const;
-
-export const ROTULO_PLANO: Record<Plano, string> = {
-  trial: "Trial",
-  mensal: "Mensal",
-  anual: "Anual",
-};
-
 export type Receita = {
   id: string; descricao: string; valor: number;
   competencia: string; recorrente: boolean;

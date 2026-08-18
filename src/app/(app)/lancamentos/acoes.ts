@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { garantirAcesso } from "@/lib/planos";
 import { ajustarSaldoSubconta } from "@/lib/patrimonio";
 
 export type NovoLancamento = {
@@ -13,9 +12,6 @@ export type NovoLancamento = {
 };
 
 export async function salvarLancamentos(itens: NovoLancamento[]) {
-  const limite = await garantirAcesso();
-  if (!limite.ok) return { erro: limite.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };

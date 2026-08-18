@@ -33,6 +33,7 @@ export function BarraLateral({ itensOcultos = [], recolhido = false, aoAlternar 
       <nav className="flex lg:flex-col gap-1 flex-1">
         {itens.map(({ href, nome, Icone, beta }) => {
           const ativo = caminho.startsWith(href);
+
           return (
             <Link key={href} href={comMes(href)} title={recolhido ? nome : undefined}
               className={`flex items-center gap-2.5 px-3 h-10 rounded-xl text-sm whitespace-nowrap transition

@@ -2,8 +2,12 @@
 
 Guia de referência pra publicar mudanças no CamFinx em produção
 (`https://www.camfinx.online/`). Cobre tanto o dia a dia (só código) quanto
-o cenário completo (schema novo no banco + variáveis de ambiente + Mercado
-Pago), com as pegadinhas reais que já aconteceram nesta sessão.
+o cenário completo (schema novo no banco + variáveis de ambiente), com as
+pegadinhas reais que já aconteceram nesta sessão.
+
+CamFinx é 100% gratuito, sem trial, sem plano pago nem integração de
+pagamento (Mercado Pago foi removido do projeto) — todo usuário logado tem
+acesso total ao app, sem limites nem telas bloqueadas.
 
 ## Visão geral da infraestrutura
 
@@ -12,14 +16,13 @@ Pago), com as pegadinhas reais que já aconteceram nesta sessão.
 - **Banco**: Supabase, **dois projetos separados**:
   - Dev: `kxafhbgeootcnluekspl` (usado localmente via `.env.local`).
   - Produção: projeto separado, usado pela Vercel.
-- **Pagamentos**: Mercado Pago, produto "Assinaturas" (PreApproval recorrente mensal/anual). Webhook em `/api/mercadopago/webhook`.
 - **Domínio**: `www.camfinx.online` (configurado na Vercel).
 
 ## Checklist rápido (mudança só de código, sem schema novo)
 
 1. `npx tsc --noEmit -p .` — typecheck limpo.
 2. `npm run build` — build de produção sem erro.
-3. Rodar a suíte de e2e relevante (`npm run test:e2e`, e `npm run test:e2e:planos` se mexeu em algo de plano/assinatura).
+3. Rodar a suíte de e2e (`npm run test:e2e`).
 4. `git add` só os arquivos relevantes (nunca `git add -A` sem revisar — `.env*` já está no `.gitignore`, mas vale conferir `git status` mesmo assim).
 5. `git commit` com mensagem clara (`feat:`/`fix:`/etc.) e `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>` quando for o Claude commitando.
 6. `git push origin main` — **isso já publica em produção**, não tem volta fácil (só um novo commit corrigindo, ou reverter).
@@ -44,54 +47,21 @@ Sempre que uma mudança mexe em `supabase/schema.sql`:
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase de **produção** |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon key do projeto de produção |
-| `SUPABASE_SERVICE_ROLE_KEY` | Service role do projeto de produção (usada só no webhook e em rotas sem sessão — nunca em Server Components/Actions normais) |
-| `MERCADOPAGO_ACCESS_TOKEN` | Access token de **produção real** do Mercado Pago (ver seção de pegadinhas abaixo — é fácil pegar o errado) |
 | `NEXT_PUBLIC_SITE_URL` | `https://www.camfinx.online` |
 | `RESEND_API_KEY` | API key do Resend (resend.com), usada pela tela de Suporte (Configurações → Suporte) pra enviar o email com a mensagem do usuário |
 
 ⚠️ **Trocar uma env var na Vercel NÃO redeploya sozinho.** Depois de editar, precisa ir em **Deployments** → menu "⋯" do deployment mais recente → **Redeploy** pra pegar o valor novo.
 
-## Mercado Pago — configuração do webhook
-
-No painel de developers (`mercadopago.com.br/developers/panel`), dentro da aplicação:
-
-1. **Suas Integrações → \[sua aplicação\] → Webhooks → Configurar notificações.**
-2. URL de produção: `https://www.camfinx.online/api/mercadopago/webhook`
-3. Marcar o evento **"Planos e assinaturas"** (é o que dispara `subscription_preapproval`, o único tipo que o código processa).
-4. Salvar — gera uma "assinatura secreta" que **não é usada** pelo nosso código (o webhook valida re-consultando a API do Mercado Pago com o access token, em vez de confiar no payload/assinatura da notificação).
-
-### Pegadinha: token de "Conta de Teste" vs conta real
-
-O prefixo `APP_USR-` **não garante** que o token é de uma conta real — contas
-de teste do Mercado Pago também geram tokens `APP_USR-` (só que pertencem a
-uma "Conta de Teste", não à sua conta de vendedor real). Isso já causou um
-bug real em produção: toda tentativa de criar assinatura falhava com
-`"Both payer and collector must be real or test users"`.
-
-Pra confirmar de qual conta é um token, chamar:
-
-```
-GET https://api.mercadopago.com/users/me
-Authorization: Bearer <token>
-```
-
-Se a resposta tiver `"tags": [..., "test_user", ...]`, é conta de teste — **não usar em produção**. O token de produção real fica em: conta real logada → `developers/panel` → aplicação → **"Credenciais de produção"** → botão **"Ativar credenciais"** (se ainda não tiver sido ativado, ele começa desativado por padrão).
-
-## Sequência recomendada pra um "go-live" grande (schema + pagamento junto)
-
-Baseado em como publicamos a Fase 2 + assinatura recorrente:
+## Sequência recomendada pra um "go-live" grande (schema novo + código junto)
 
 1. Validar tudo em dev primeiro (schema, código, testes e2e).
 2. Rodar `schema.sql` completo em produção.
-3. Rodar qualquer migração de dados única separada (ex.: rollout de trial pra contas existentes).
-4. Confirmar variáveis de ambiente na Vercel (todas as 5 da tabela acima).
+3. Rodar qualquer migração de dados única separada, se houver.
+4. Confirmar variáveis de ambiente na Vercel (tabela acima).
 5. Confirmar domínio em **Settings → Domains** (status "Valid Configuration").
-6. Configurar/confirmar webhook do Mercado Pago (URL + evento certo).
-7. Confirmar que o `MERCADOPAGO_ACCESS_TOKEN` é de conta real (`/users/me`, sem `test_user` nas tags).
-8. **Só então** `git push origin main`.
-9. Esperar o deploy ficar "Ready".
-10. Validar no site de verdade: cadastro, páginas principais, e — se mexeu em pagamento — **completar um pagamento real de teste** (pequeno valor, ex. plano mensal) pra confirmar que o webhook realmente libera o acesso. Isso é o único passo que não dá pra validar 100% sem gastar dinheiro de verdade.
-11. Conferir os logs da Vercel (**Deployments → \[deploy\] → Logs**) se algo não bater — toda falha do webhook fica registrada com `console.error("Erro ao criar assinatura no Mercado Pago:", err)` ou `"Erro ao processar webhook de assinatura do Mercado Pago:"`.
+6. **Só então** `git push origin main`.
+7. Esperar o deploy ficar "Ready".
+8. Validar no site de verdade: cadastro, login, e as páginas principais.
 
 ## E-mail transacional (recuperação de senha, confirmação de cadastro)
 
@@ -121,8 +91,5 @@ Passo a passo (feito uma vez, não precisa repetir):
 | Sintoma | Causa real | Onde olhar |
 |---|---|---|
 | `PGRST204`/`PGRST205` logo após criar coluna nova | Schema cache do PostgREST desatualizado | Data API → toggle off/on → Save |
-| Conta nova/trial válido aparecendo bloqueada (`Assine o CamFinx`) do nada | Algo escreveu `plano`/`status`/`perfis.status` errado (ex.: webhook processando evento que não devia) | `acessoLiberado()` em `src/lib/planos.ts` tem uma rede de segurança baseada em `trial_termina_em` — se está falhando mesmo assim, o bug está em algo que zerou/alterou essa coluna também |
-| Botão "Confirmar" trava no checkout do Mercado Pago | Provável atraso de propagação logo após ativar credenciais de produção pela primeira vez — tende a resolver em minutos/horas | Checar notificações da conta Mercado Pago (não o painel de developers) |
-| `"Both payer and collector must be real or test users"` | Token de produção configurado é na verdade de uma Conta de Teste | `GET /users/me` com o token, checar `tags` |
 | Página carrega em branco / "This page couldn't load" | Acessou o domínio sem `www.` (só `www.camfinx.online` está configurado como válido na Vercel) | Settings → Domains |
 | "Esqueci minha senha" mostra `{}` ou erro genérico na tela; rede mostra `{code: "unexpected_failure", message: "Error sending recovery email"}` | SMTP de produção configurado com Gmail pessoal, que bloqueia envio automatizado | Supabase → Authentication → Emails → SMTP Settings — trocar pro Resend (ver seção "E-mail transacional" acima). O `{}` na tela já foi endurecido em `src/lib/erroAuth.ts` pra cair numa mensagem genérica em vez de vazar o erro cru do SDK. |

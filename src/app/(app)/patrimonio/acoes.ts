@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { garantirAcesso } from "@/lib/planos";
 import { extrairSaldoOfx } from "@/lib/extrato";
 import { parseValor } from "@/lib/format";
 import type { TipoSubconta } from "@/lib/types";
@@ -51,9 +50,6 @@ export async function analisarSaldoOfx(formData: FormData) {
 }
 
 export async function criarConta(formData: FormData) {
-  const limite = await garantirAcesso();
-  if (!limite.ok) return { erro: limite.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
@@ -104,9 +100,6 @@ export async function excluirConta(id: string) {
 }
 
 export async function criarSubconta(contaId: string, formData: FormData) {
-  const limite = await garantirAcesso();
-  if (!limite.ok) return { erro: limite.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };

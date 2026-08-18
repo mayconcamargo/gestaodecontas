@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { calcularPrestacao, calcularTaxaPelaPrestacao, gerarTabelaAmortizacao } from "@/lib/emprestimo";
-import { garantirAcesso } from "@/lib/planos";
 
 export type DadosNovoEmprestimo = {
   nome: string;
@@ -18,9 +17,6 @@ export type DadosNovoEmprestimo = {
 
 /** Cria o empréstimo já com a tabela de amortização inteira gerada (Price). */
 export async function criarEmprestimo(dados: DadosNovoEmprestimo) {
-  const permitido = await garantirAcesso();
-  if (!permitido.ok) return { erro: permitido.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };

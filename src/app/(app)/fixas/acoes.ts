@@ -3,13 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { intervaloMes, parseValor } from "@/lib/format";
-import { garantirAcesso } from "@/lib/planos";
 import type { DespesaFixa } from "@/lib/types";
 
 export async function criarFixa(formData: FormData) {
-  const permitido = await garantirAcesso();
-  if (!permitido.ok) return { erro: permitido.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
@@ -78,9 +74,6 @@ export async function excluirFixa(id: string) {
 }
 
 export async function gerarFixasDoMes(mes: string) {
-  const permitido = await garantirAcesso();
-  if (!permitido.ok) return { erro: permitido.mensagem };
-
   const supabase = await criarClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { erro: "Sua sessão expirou. Entre de novo." };
