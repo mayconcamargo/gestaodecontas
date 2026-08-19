@@ -6,6 +6,7 @@ import { encerrarEmprestimo, excluirEmprestimo } from "@/app/(app)/emprestimos/a
 import { brl, dataBR } from "@/lib/format";
 import { ROTULO_TIPO_EMPRESTIMO, type Emprestimo, type ParcelaEmprestimo } from "@/lib/types";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 type Filtro = "ativos" | "encerrados" | "todos";
 
@@ -43,12 +44,14 @@ export function ListaEmprestimos({ emprestimos, parcelas }: { emprestimos: Empre
     <section className="card">
       <div className="flex items-center justify-between gap-4 mb-4">
         <h2 className="text-base">Empréstimos</h2>
-        <select className="campo h-9 w-auto" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)}
-          aria-label="Filtrar empréstimos">
-          <option value="ativos">Ativos</option>
-          <option value="encerrados">Encerrados</option>
-          <option value="todos">Todos</option>
-        </select>
+        <div className="w-36">
+          <Select value={filtro} onChange={(v) => setFiltro(v as Filtro)} ariaLabel="Filtrar empréstimos"
+            opcoes={[
+              { value: "ativos", label: "Ativos" },
+              { value: "encerrados", label: "Encerrados" },
+              { value: "todos", label: "Todos" },
+            ]} />
+        </div>
       </div>
 
       {lista.length === 0 ? (

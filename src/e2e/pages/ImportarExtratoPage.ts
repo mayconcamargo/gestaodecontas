@@ -27,7 +27,8 @@ export class ImportarExtratoPage {
   }
 
   async selecionarCategoria(indice: number, nomeCategoria: string) {
-    await this.page.locator('select[aria-label="Categoria"]').nth(indice).selectOption({ label: nomeCategoria });
+    await this.page.locator('button[aria-label="Categoria"]').nth(indice).click();
+    await this.page.getByRole("option", { name: nomeCategoria, exact: true }).click();
   }
 
   async desmarcarLinha(indice: number) {

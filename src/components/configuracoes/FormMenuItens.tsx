@@ -38,7 +38,7 @@ export function FormMenuItens({ itensOcultos }: { itensOcultos: string[] }) {
     iniciar(async () => {
       const r = await salvarMenuItens([...ocultos]);
       if (r?.erro) { setMsg({ tipo: "erro", texto: r.erro }); return; }
-      mostrarToast("Menu atualizado.");
+      mostrarToast("Menu atualizado!");
       router.refresh();
     });
   }

@@ -32,6 +32,25 @@ export function intervaloMes(competencia: string) {
   return { inicio: `${ano}-${p(mes)}-01`, fim: `${ano}-${p(mes)}-${p(ultimo)}` };
 }
 
+/** Qual parcela cai num mês, dado o plano de parcelamento de uma conta fixa — null se fora do intervalo (não gera/já quitou). */
+export function parcelaDoMes(
+  mes: string, parcelasMesInicio: string, parcelasInicial: number, parcelasTotal: number
+): number | null {
+  const [anoI, mesI] = parcelasMesInicio.slice(0, 7).split("-").map(Number);
+  const [ano, m] = mes.split("-").map(Number);
+  const decorridos = (ano - anoI) * 12 + (m - mesI);
+  const parcela = parcelasInicial + decorridos;
+  return parcela >= 1 && parcela <= parcelasTotal ? parcela : null;
+}
+
+/** Já passou da última parcela na competência dada? Pra mostrar o badge "Quitado" — diferente de parcelaDoMes(), não confunde "ainda não começou" com "já terminou". */
+export function excedeuUltimaParcela(mes: string, parcelasMesInicio: string, parcelasInicial: number, parcelasTotal: number): boolean {
+  const [anoI, mesI] = parcelasMesInicio.slice(0, 7).split("-").map(Number);
+  const [ano, m] = mes.split("-").map(Number);
+  const decorridos = (ano - anoI) * 12 + (m - mesI);
+  return parcelasInicial + decorridos > parcelasTotal;
+}
+
 export function competenciaAtual() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;

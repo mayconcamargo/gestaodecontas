@@ -6,6 +6,7 @@ import { editarCategoria, excluirCategoria } from "@/app/(app)/categorias/acoes"
 import { BUCKETS, ROTULO_BUCKET, type Bucket, type Categoria } from "@/lib/types";
 import { SeletorCor } from "./SeletorCor";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria; bloqueada: boolean }) {
   const [editando, setEditando] = useState(false);
@@ -52,10 +53,8 @@ export function LinhaCategoria({ categoria, bloqueada }: { categoria: Categoria;
           <input className="campo text-sm flex-1" value={nome} onChange={(e) => setNome(e.target.value)}
             aria-label={`Nome de ${categoria.nome}`} />
         </div>
-        <select className="campo text-sm" value={bucket} onChange={(e) => setBucket(e.target.value as Bucket)}
-          aria-label={`Grupo de ${categoria.nome}`}>
-          {BUCKETS.map((b) => <option key={b} value={b}>{ROTULO_BUCKET[b]}</option>)}
-        </select>
+        <Select value={bucket} onChange={(v) => setBucket(v as Bucket)} ariaLabel={`Grupo de ${categoria.nome}`}
+          className="text-sm" opcoes={BUCKETS.map((b) => ({ value: b, label: ROTULO_BUCKET[b] }))} />
         <div className="flex items-center gap-2">
           <button type="button" className="btn h-8 text-xs" onClick={salvar} disabled={pendente}>
             {pendente ? "Salvando..." : "Salvar"}

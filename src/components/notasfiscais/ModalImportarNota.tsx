@@ -6,9 +6,10 @@ import { X, Upload, QrCode, Plus, Trash2 } from "lucide-react";
 import { analisarNota, importarNota, type PreviewNota } from "@/app/(app)/notas-fiscais/acoes";
 import type { ItemNota, FormaPagamento } from "@/lib/notaFiscal";
 import { parseValor } from "@/lib/format";
-import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
+import { agruparCategoriasParaSelect, type Categoria } from "@/lib/types";
 import { CampoArquivo } from "@/components/layout/CampoArquivo";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 type ItemEditavel = ItemNota & { chave: number };
 let proximaChave = 0;
@@ -218,19 +219,8 @@ export function ModalImportarNota({ onFechar, categorias, bloquearPadrao }: {
                   <>
                     <div>
                       <label className="label" htmlFor="nota-categoria">Categoria *</label>
-                      <select id="nota-categoria" className="campo" value={categoriaId}
-                        onChange={(e) => setCategoriaId(e.target.value)} aria-label="Categoria">
-                        <option value="">Categoria...</option>
-                        {BUCKETS.map((b) => (
-                          <optgroup key={b} label={ROTULO_BUCKET[b]}>
-                            {categorias.filter((c) => c.bucket === b).map((c) => (
-                              <option key={c.id} value={c.id} disabled={bloquearPadrao && c.padrao}>
-                                {c.nome}{bloquearPadrao && c.padrao ? " 🔒 Pro" : ""}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
+                      <Select id="nota-categoria" grupos={agruparCategoriasParaSelect(categorias, bloquearPadrao)}
+                        value={categoriaId} onChange={setCategoriaId} placeholder="Categoria..." />
                     </div>
 
                     <div>

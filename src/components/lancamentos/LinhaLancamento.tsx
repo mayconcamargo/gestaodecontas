@@ -3,10 +3,11 @@
 import { useState, useTransition } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { editarLancamento, excluirLancamento, alternarPago } from "@/app/(app)/lancamentos/acoes";
-import { BUCKETS, ROTULO_BUCKET, COR_BUCKET, type Categoria, type Lancamento, type SubcontaExterna } from "@/lib/types";
+import { agruparCategoriasParaSelect, COR_BUCKET, type Categoria, type Lancamento, type SubcontaExterna } from "@/lib/types";
 import { brl, dataBR, parseValor } from "@/lib/format";
 import { DialogoPagamento } from "./DialogoPagamento";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 export function LinhaLancamento({ item, categorias, subcontas, contaRendaId, bloquearPadrao }: {
   item: Lancamento; categorias: Categoria[]; subcontas: SubcontaExterna[]; contaRendaId: string | null; bloquearPadrao: boolean;
@@ -77,22 +78,13 @@ export function LinhaLancamento({ item, categorias, subcontas, contaRendaId, blo
   if (editando) {
     return (
       <tr className="border-b border-linha/70 last:border-0">
-        <td colSpan={6} className="py-3">
+        <td colSpan={7} className="py-3">
           <div className="grid gap-2 md:grid-cols-[130px_1fr_130px_200px]">
             <input type="date" className="campo" value={data} onChange={(e) => setData(e.target.value)} aria-label="Data" />
             <input className="campo" value={descricao} onChange={(e) => setDescricao(e.target.value)} aria-label="Descrição" />
             <input className="campo num" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} aria-label="Valor" />
-            <select className="campo" value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} aria-label="Categoria">
-              {BUCKETS.map((b) => (
-                <optgroup key={b} label={ROTULO_BUCKET[b]}>
-                  {categorias.filter((c) => c.bucket === b).map((c) => (
-                    <option key={c.id} value={c.id} disabled={bloquearPadrao && c.padrao}>
-                      {c.nome}{bloquearPadrao && c.padrao ? " 🔒 Pro" : ""}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <Select grupos={agruparCategoriasParaSelect(categorias, bloquearPadrao)} value={categoriaId}
+              onChange={setCategoriaId} ariaLabel="Categoria" />
           </div>
           <div className="flex items-center gap-2 mt-2">
             <button type="button" className="btn h-8 text-xs" onClick={salvar} disabled={pendente}>
@@ -116,6 +108,9 @@ export function LinhaLancamento({ item, categorias, subcontas, contaRendaId, blo
             style={{ backgroundColor: item.categorias ? COR_BUCKET[item.categorias.bucket] : "#DDE3EC" }} />
           {item.categorias?.nome ?? "—"}
         </span>
+      </td>
+      <td className="py-2.5 pr-3 text-fraco whitespace-nowrap">
+        {item.parcela_numero != null ? `${item.parcela_numero} de ${item.parcela_total}` : "Único"}
       </td>
       <td className="py-2.5 pr-3">
         <button type="button" onClick={alternar} disabled={pendente} className={`text-xs px-2 py-1 rounded-lg border ${

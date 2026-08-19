@@ -20,7 +20,8 @@ test.describe("Categorias", () => {
     await page.goto("/categorias");
 
     await page.fill("#nome", "Petshop");
-    await page.selectOption("#bucket", "desejo");
+    await page.locator("#bucket").click();
+    await page.getByRole("option", { name: "Desejos", exact: true }).click();
     await page.click('button:has-text("Adicionar categoria")');
 
     await expect(page.getByText("Petshop")).toBeVisible();

@@ -29,10 +29,11 @@ test.describe("Lançamentos e renda — parser de valores em formato brasileiro"
     await page.goto("/lancamentos");
     await page.fill('input[aria-label="Descrição"]', "Aluguel");
     await page.fill('input[aria-label="Valor"]', "1.500,00");
-    await page.locator('select[aria-label="Categoria"]').selectOption({ index: 1 });
+    await page.locator('button[aria-label="Categoria"]').click();
+    await page.getByRole("option", { name: "Moradia", exact: true }).click();
     await page.click('button:has-text("Salvar")');
 
-    await expect(page.getByText("lançamento(s) salvos")).toBeVisible();
+    await expect(page.getByText("lançamento(s) criado(s)")).toBeVisible();
     await expect(page.locator("table tbody tr").first()).toContainText("R$ 1.500,00");
 
     await page.goto("/dashboard");
@@ -45,18 +46,20 @@ test.describe("Lançamentos e renda — parser de valores em formato brasileiro"
 
     await page.fill('input[aria-label="Descrição"]', "Mercado");
     await page.fill('input[aria-label="Valor"]', "250,50");
-    await page.locator('select[aria-label="Categoria"]').first().selectOption({ index: 1 });
+    await page.locator('button[aria-label="Categoria"]').first().click();
+    await page.getByRole("option", { name: "Moradia", exact: true }).click();
 
     await page.click('button:has-text("Adicionar linha")');
     const linhas = page.locator('input[aria-label="Descrição"]');
     await linhas.nth(1).fill("Farmácia");
     await page.locator('input[aria-label="Valor"]').nth(1).fill("89,90");
-    await page.locator('select[aria-label="Categoria"]').nth(1).selectOption({ index: 1 });
+    await page.locator('button[aria-label="Categoria"]').nth(1).click();
+    await page.getByRole("option", { name: "Moradia", exact: true }).click();
 
     await expect(page.getByText("R$ 340,40")).toBeVisible();
 
     await page.click('button:has-text("Salvar")');
-    await expect(page.getByText("2 lançamento(s) salvos")).toBeVisible();
+    await expect(page.getByText("2 lançamento(s) criado(s)")).toBeVisible();
   });
 
   test("clicar em Salvar sem preencher descrição, valor e categoria destaca os campos em vermelho", async ({ contaNova, page }) => {
@@ -64,7 +67,7 @@ test.describe("Lançamentos e renda — parser de valores em formato brasileiro"
 
     const descricao = page.locator('input[aria-label="Descrição"]');
     const valor = page.locator('input[aria-label="Valor"]');
-    const categoria = page.locator('select[aria-label="Categoria"]');
+    const categoria = page.locator('button[aria-label="Categoria"]');
 
     await expect(descricao).not.toHaveClass(/border-alerta/);
     await expect(valor).not.toHaveClass(/border-alerta/);
@@ -79,7 +82,8 @@ test.describe("Lançamentos e renda — parser de valores em formato brasileiro"
 
     await descricao.fill("Aluguel");
     await valor.fill("100,00");
-    await categoria.selectOption({ index: 1 });
+    await categoria.click();
+    await page.getByRole("option", { name: "Moradia", exact: true }).click();
     await expect(descricao).not.toHaveClass(/border-alerta/);
     await expect(valor).not.toHaveClass(/border-alerta/);
     await expect(categoria).not.toHaveClass(/border-alerta/);

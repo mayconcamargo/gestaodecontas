@@ -267,6 +267,30 @@ alter table public.subcontas_externas add constraint subcontas_externas_tipo_che
 alter table public.lancamentos add column if not exists subconta_saida_id uuid references public.subcontas_externas(id) on delete set null;
 alter table public.despesas_fixas add column if not exists subconta_saida_id uuid references public.subcontas_externas(id) on delete set null;
 
+-- migração: contas fixas parceladas (ex.: financiamento em 10x). Quando
+-- parcelas_total é null, é a recorrência normal de sempre (sem mudança).
+-- Quando preenchido, parcelas_inicial é o número da parcela que corresponde
+-- a parcelas_mes_inicio — normalmente 1, mas pode ser maior se o usuário já
+-- vem pagando há alguns meses e está só catalogando agora.
+alter table public.despesas_fixas add column if not exists parcelas_total int check (parcelas_total is null or parcelas_total >= 1);
+alter table public.despesas_fixas add column if not exists parcelas_inicial int not null default 1 check (parcelas_inicial >= 1);
+alter table public.despesas_fixas add column if not exists parcelas_mes_inicio date;
+
+-- migração: identidade da parcela congelada em cada lançamento gerado (ver
+-- gerarFixasDoMes) — igual descricao/valor já são copiados hoje, não é
+-- recalculado depois, então editar parcelas_total numa fixa não reescreve
+-- lançamentos já gerados.
+alter table public.lancamentos add column if not exists parcela_numero int;
+alter table public.lancamentos add column if not exists parcela_total int;
+
+-- migração: limite de ocorrências pra recorrência normal (ex.: aluguel com
+-- contrato de 12 meses, que precisa ser renovado depois). Diferente de
+-- parcelas_total: aqui não há cronograma fixo por mês, só um teto de
+-- quantas vezes "Gerar contas do mês" pode gerar essa fixa antes de parar
+-- (contagem feita pelos lançamentos já existentes, não por competência).
+-- Mutuamente exclusivo com parcelas_total (a UI nunca permite os dois juntos).
+alter table public.despesas_fixas add column if not exists limite_ocorrencias int check (limite_ocorrencias is null or limite_ocorrencias >= 1);
+
 -- migração: renomeia o nome antigo (subconta_externa_id) pra quem já rodou
 -- a versão anterior desse arquivo — sem isso, os dois blocos acima criariam
 -- uma coluna nova do lado da antiga em vez de reaproveitar.

@@ -1,9 +1,11 @@
 // Grava UM vídeo único percorrendo os mesmos cenários cobertos pela suíte
 // e2e (src/e2e/*.spec.ts), incluindo a Fase 2 (Configurações em abas,
-// Simulador de Empréstimo, Notas Fiscais) e a leva mais recente: Patrimônio
-// (contas/subcontas/conta de renda), o diálogo de pagamento por débito e
-// crédito, integração Renda<->Patrimônio, Suporte, Manual e feedback por
-// tela. Não substitui os testes automatizados — é só para gerar material de
+// Simulador de Empréstimo, Notas Fiscais), Patrimônio (contas/subcontas/conta
+// de renda), o diálogo de pagamento por débito e crédito, integração
+// Renda<->Patrimônio, Suporte, Manual e feedback por tela, o dropdown
+// customizado (Categoria, Tipo de subconta, Débito/Crédito), e a leva mais
+// recente: CamFinx 100% grátis, Contas fixas parceladas e Contrato com prazo.
+// Não substitui os testes automatizados — é só para gerar material de
 // demonstração (ex.: vídeo para divulgação).
 //
 // Uso: node scripts/gravar-video-e2e.mjs
@@ -40,6 +42,14 @@ async function fecharDialogoNovidadesSeAberto(page) {
   } catch {
     // não abriu — segue sem fechar nada.
   }
+}
+
+// O dropdown customizado (src/components/ui/Select.tsx) é um botão
+// role="combobox" que abre um painel role="listbox" via portal — clique no
+// gatilho, depois na opção pelo texto.
+async function escolherOpcao(page, gatilho, textoOpcao) {
+  await gatilho.click();
+  await page.getByRole("option", { name: textoOpcao, exact: true }).click();
 }
 
 async function main() {
@@ -104,9 +114,10 @@ async function main() {
     await page.click('button:has-text("Adicionar categoria")');
     await pausa(900);
 
-    await passo("Preenchendo e cadastrando uma categoria nova");
+    await passo("Preenchendo e escolhendo o grupo no novo seletor customizado");
     await page.fill("#nome", "Petshop");
-    await page.selectOption("#bucket", "desejo");
+    await escolherOpcao(page, page.locator("#bucket"), "Desejos");
+    await pausa(700);
     await page.click('button:has-text("Adicionar categoria")');
     await pausa(900);
 
@@ -131,11 +142,11 @@ async function main() {
       .getByRole("button", { name: /Marcar Conta corrente como conta de renda/ }).click();
     await pausa(1000);
 
-    await passo("Adicionando uma segunda subconta (investimento), pra usar num pagamento por crédito");
+    await passo("Adicionando uma segunda subconta (investimento), escolhendo o tipo no seletor");
     await cartaoNubank.getByRole("button", { name: "Nova subconta" }).click();
     const formSubconta2 = cartaoNubank.locator("form");
     await formSubconta2.locator("input.campo").first().fill("Reserva CDB");
-    await formSubconta2.locator("select.campo").selectOption("investimento");
+    await escolherOpcao(page, formSubconta2.getByRole("combobox"), "Investimento");
     await formSubconta2.locator('input[inputmode="decimal"]').fill("0,00");
     await formSubconta2.getByRole("button", { name: "Criar subconta" }).click();
     await pausa(1000);
@@ -153,7 +164,7 @@ async function main() {
     await pausa(1000);
 
     await passo("Usando o saldo de uma conta do Patrimônio como renda, em vez de digitar");
-    await page.selectOption("#subconta-renda", { label: "Conta corrente" }).catch(() => {});
+    await escolherOpcao(page, page.locator("#subconta-renda"), "Conta corrente");
     await pausa(1000);
     await page.click('button:has-text("Adicionar renda")');
     await pausa(900);
@@ -171,71 +182,98 @@ async function main() {
     await page.click('button:has-text("Adicionar conta fixa")');
     await pausa(900);
 
-    await passo("Cadastrando uma conta fixa (Aluguel)");
+    await passo("Cadastrando uma conta fixa comum (Aluguel)");
     await page.fill("#descricao", "Aluguel");
     await page.fill("#valor", "1.200,00");
     await page.fill("#dia", "10");
-    await page.selectOption("#categoria", { label: "Moradia" });
+    await escolherOpcao(page, page.locator("#categoria"), "Moradia");
     await page.click('button:has-text("Adicionar conta fixa")');
     await pausa(900);
 
-    await passo("Gerando as contas do mês (cria o lançamento como 'A pagar')");
+    // ---------- 5a. Contas fixas parceladas (novidade) ----------
+    await passo("Cadastrando uma compra parcelada como conta fixa (Notebook em 3x)");
+    await page.fill("#descricao", "Notebook financiado");
+    await page.fill("#valor", "300,00");
+    await page.fill("#dia", "15");
+    await escolherOpcao(page, page.locator("#categoria"), "Contas de casa");
+    await page.getByLabel("Parcelado (ex.: Compra financiada em várias vezes)").check();
+    await pausa(700);
+    await page.fill("#parcelas-total", "3");
+    await pausa(700);
+    await page.click('button:has-text("Adicionar conta fixa")');
+    await pausa(1000);
+
+    // ---------- 5b. Contrato com prazo (novidade) ----------
+    await passo("Cadastrando uma conta com contrato de prazo definido (Internet, 12 meses)");
+    await page.fill("#descricao", "Internet");
+    await page.fill("#valor", "120,00");
+    await escolherOpcao(page, page.locator("#categoria"), "Contas de casa");
+    await page.getByLabel("Contrato com prazo (ex.: Aluguel de 12 meses)").check();
+    await pausa(700);
+    await page.fill("#limite-ocorrencias", "12");
+    await pausa(700);
+    await page.click('button:has-text("Adicionar conta fixa")');
+    await pausa(1200);
+
+    await passo("Gerando as contas do mês — a parcelada já cria todas as parcelas de uma vez, cada uma no mês certo");
     await page.click('button:has-text("Gerar contas do mês")');
     await page.waitForLoadState("networkidle");
-    await pausa(900);
+    await pausa(1200);
 
-    // ---------- 5. Lançamentos ----------
-    await passo("Indo para Lançamentos e testando os campos obrigatórios");
+    await passo("Conferindo a coluna Parcela em Lançamentos deste mês (1 de 3)");
     await page.goto(`${BASE_URL}/lancamentos`, { waitUntil: "networkidle" });
+    await pausa(1400);
+
+    // ---------- 6. Lançamentos ----------
+    await passo("Testando os campos obrigatórios do lançamento manual");
     await page.click('button:has-text("Salvar")');
     await pausa(1000);
 
     await passo("Marcando a conta fixa gerada (Aluguel) como paga — abre o diálogo de débito/crédito");
-    await page.getByRole("button", { name: "A pagar" }).first().click();
+    await page.locator("table tbody tr").getByRole("button", { name: "A pagar" }).first().click();
     await pausa(900);
     await passo("Débito é o padrão: debita direto da conta marcada como renda (Conta corrente)");
     await page.click('button:has-text("Confirmar pagamento")');
     await pausa(1000);
 
-    await passo("Lançando um gasto com milhar (1.500,00)");
+    await passo("Lançando um gasto com milhar (1.500,00), escolhendo a categoria no novo seletor");
     await page.fill('input[aria-label="Descrição"]', "Aluguel avulso");
     await page.fill('input[aria-label="Valor"]', "1.500,00");
-    await page.locator('select[aria-label="Categoria"]').selectOption({ index: 1 });
+    await escolherOpcao(page, page.locator('button[aria-label="Categoria"]').first(), "Moradia");
     await page.click('button:has-text("Salvar")');
     await pausa(1000);
 
     await passo("Lançando dois gastos em lote e somando o total da remessa");
     await page.fill('input[aria-label="Descrição"]', "Mercado");
     await page.fill('input[aria-label="Valor"]', "250,50");
-    await page.locator('select[aria-label="Categoria"]').first().selectOption({ index: 1 });
+    await escolherOpcao(page, page.locator('button[aria-label="Categoria"]').first(), "Alimentação");
     await page.click('button:has-text("Adicionar linha")');
     const linhas = page.locator('input[aria-label="Descrição"]');
     await linhas.nth(1).fill("Farmácia");
     await page.locator('input[aria-label="Valor"]').nth(1).fill("89,90");
-    await page.locator('select[aria-label="Categoria"]').nth(1).selectOption({ index: 1 });
+    await escolherOpcao(page, page.locator('button[aria-label="Categoria"]').nth(1), "Saúde");
     await pausa(900);
     await page.click('button:has-text("Salvar")');
     await pausa(1000);
 
-    // ---------- 5a. Diálogo de pagamento: Crédito (transferência/investimento pra outra conta) ----------
-    await passo("Lançando uma aplicação mensal, já marcada como 'A pagar'");
-    await page.locator('button[aria-label="Situação"]').first().click();
+    // ---------- 6a. Diálogo de pagamento: Crédito (transferência/investimento pra outra conta) ----------
+    await passo("Lançando uma aplicação mensal (novos lançamentos já nascem como 'A pagar')");
     await page.fill('input[aria-label="Descrição"]', "Aplicação mensal");
     await page.fill('input[aria-label="Valor"]', "200,00");
-    await page.locator('select[aria-label="Categoria"]').selectOption({ label: "Investimentos" });
+    await escolherOpcao(page, page.locator('button[aria-label="Categoria"]').first(), "Investimentos");
     await page.click('button:has-text("Salvar")');
     await pausa(1000);
 
     await passo("Marcando como paga e escolhendo Crédito — sai da conta de renda, entra na Reserva CDB");
-    await page.getByRole("button", { name: "A pagar" }).first().click();
+    await page.locator("table tbody tr").getByRole("button", { name: "A pagar" }).first().click();
     await pausa(700);
     await page.getByRole("radio", { name: /Crédito/ }).click();
-    await page.locator('select[aria-label="Crédito"]').selectOption({ label: "Reserva CDB" });
+    await escolherOpcao(page, page.locator('button[aria-label="Crédito"]'), "Reserva CDB");
     await pausa(700);
     await page.click('button:has-text("Confirmar pagamento")');
     await pausa(1000);
 
-    // ---------- 5b. Detecção de anomalia: histórico pequeno + gasto disparado na mesma categoria ----------
+    // ---------- 6b. Detecção de anomalia: histórico pequeno + gasto disparado na mesma categoria ----------
     const hoje = new Date();
     const doisMesesAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1);
     const dataAntiga = `${doisMesesAtras.getFullYear()}-${String(doisMesesAtras.getMonth() + 1).padStart(2, "0")}-01`;
@@ -245,7 +283,7 @@ async function main() {
     await page.fill('input[aria-label="Data"]', dataAntiga);
     await page.fill('input[aria-label="Descrição"]', "Ração");
     await page.fill('input[aria-label="Valor"]', "30,00");
-    await page.locator('select[aria-label="Categoria"]').selectOption({ label: "Petshop" });
+    await escolherOpcao(page, page.locator('button[aria-label="Categoria"]').first(), "Petshop");
     await page.click('button:has-text("Salvar")');
     await pausa(1000);
 
@@ -253,11 +291,11 @@ async function main() {
     await page.goto(`${BASE_URL}/lancamentos`, { waitUntil: "networkidle" });
     await page.fill('input[aria-label="Descrição"]', "Banho, tosa e ração premium");
     await page.fill('input[aria-label="Valor"]', "300,00");
-    await page.locator('select[aria-label="Categoria"]').selectOption({ label: "Petshop" });
+    await escolherOpcao(page, page.locator('button[aria-label="Categoria"]').first(), "Petshop");
     await page.click('button:has-text("Salvar")');
     await pausa(1000);
 
-    // ---------- 5c. Importar extrato (OFX/CSV) ----------
+    // ---------- 6c. Importar extrato (OFX/CSV) ----------
     await passo("Indo para Importar extrato");
     await page.goto(`${BASE_URL}/lancamentos/importar`, { waitUntil: "networkidle" });
     await pausa(900);
@@ -270,15 +308,15 @@ async function main() {
     await page.click('button:has-text("Analisar arquivo")');
     await pausa(1200);
 
-    await passo("Escolhendo a categoria da transação importada");
-    await page.locator('select[aria-label="Categoria"]').first().selectOption({ index: 1 });
+    await passo("Escolhendo a categoria da transação importada no novo seletor");
+    await escolherOpcao(page, page.locator('button[aria-label="Categoria"]').first(), "Alimentação");
     await pausa(700);
 
     await passo("Confirmando a importação");
     await page.click('button:has-text("Confirmar importação")');
     await pausa(1200);
 
-    // ---------- 5d. Simulador de Empréstimo ----------
+    // ---------- 6d. Simulador de Empréstimo ----------
     await passo("Indo para o Simulador de Empréstimo");
     await page.goto(`${BASE_URL}/emprestimos`, { waitUntil: "networkidle" });
     await pausa(900);
@@ -301,7 +339,7 @@ async function main() {
     await page.click('button:has-text("Empréstimos")');
     await pausa(1200);
 
-    // ---------- 5e. Notas Fiscais ----------
+    // ---------- 6e. Notas Fiscais ----------
     await passo("Indo para Notas Fiscais e abrindo o modal de importação");
     await page.goto(`${BASE_URL}/notas-fiscais`, { waitUntil: "networkidle" });
     await pausa(900);
@@ -310,8 +348,8 @@ async function main() {
     await page.keyboard.press("Escape").catch(() => {});
     await pausa(500);
 
-    // ---------- 5f. Configurações (Fase 2: abas, trial, Base Zero) ----------
-    await passo("Indo para Configurações — aba Meu perfil (troca de senha + plano/trial)");
+    // ---------- 6f. Configurações (abas — CamFinx é grátis, sem trial nem plano) ----------
+    await passo("Indo para Configurações — aba Meu perfil (CamFinx é 100% grátis, sem trial nem plano)");
     await page.goto(`${BASE_URL}/configuracoes`, { waitUntil: "networkidle" });
     await pausa(1400);
 
@@ -327,7 +365,7 @@ async function main() {
     await page.click('button:has-text("Suporte")');
     await pausa(1400);
 
-    // ---------- 5g. Manual e feedback por tela ----------
+    // ---------- 6g. Manual e feedback por tela ----------
     await passo("Abrindo o Manual do CamFinx — passo a passo e prints de cada tela");
     await page.goto(`${BASE_URL}/ajuda`, { waitUntil: "networkidle" });
     await pausa(1400);
@@ -349,7 +387,7 @@ async function main() {
     await page.getByRole("button", { name: "Fechar" }).click();
     await pausa(500);
 
-    // ---------- 6. Dashboard ----------
+    // ---------- 7. Dashboard ----------
     await passo("Voltando ao Dashboard — trilho, gráficos e o alerta de gasto fora do padrão em Petshop");
     await page.goto(`${BASE_URL}/dashboard`, { waitUntil: "networkidle" });
     await pausa(1600);
@@ -360,7 +398,7 @@ async function main() {
     await page.getByText("Mostrar todas").click().catch(() => {});
     await pausa(700);
 
-    // ---------- 7. Responsividade ----------
+    // ---------- 8. Responsividade ----------
     const tamanhos = [
       ["celular", 375, 812],
       ["tablet", 768, 1024],
@@ -376,7 +414,7 @@ async function main() {
     await page.setViewportSize({ width: 1280, height: 800 });
     await pausa(500);
 
-    // ---------- 8. Logout e proteção de rotas ----------
+    // ---------- 9. Logout e proteção de rotas ----------
     await passo("Abrindo o menu de conta e saindo");
     await page.getByRole("button", { name: "Opções da conta" }).click();
     await pausa(600);
@@ -394,7 +432,7 @@ async function main() {
     await page.click('button[type="submit"]');
     await pausa(1200);
 
-    // ---------- 9. Esqueci minha senha ----------
+    // ---------- 10. Esqueci minha senha ----------
     await passo("Abrindo o fluxo Esqueci minha senha");
     await page.goto(`${BASE_URL}/entrar`, { waitUntil: "networkidle" });
     await page.getByRole("link", { name: "Esqueci minha senha" }).click();

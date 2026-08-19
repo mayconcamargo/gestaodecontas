@@ -7,6 +7,7 @@ import { CampoArquivo } from "@/components/layout/CampoArquivo";
 import { ROTULO_TIPO_SUBCONTA, type TipoSubconta, type SubcontaExterna } from "@/lib/types";
 import { brl, dataBR, parseValor } from "@/lib/format";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 const ICONE_TIPO: Record<TipoSubconta, typeof Landmark> = {
   conta_corrente: Landmark,
@@ -88,12 +89,8 @@ export function LinhaSubconta({ subconta, ehContaRenda }: { subconta: SubcontaEx
         <div className="grid gap-2 sm:grid-cols-2">
           <input className="campo text-sm" value={nome} onChange={(e) => setNome(e.target.value)}
             aria-label={`Nome de ${subconta.nome}`} />
-          <select className="campo text-sm" value={tipo} onChange={(e) => setTipo(e.target.value as TipoSubconta)}
-            aria-label={`Tipo de ${subconta.nome}`}>
-            {Object.entries(ROTULO_TIPO_SUBCONTA).map(([valor, rotulo]) => (
-              <option key={valor} value={valor}>{rotulo}</option>
-            ))}
-          </select>
+          <Select value={tipo} onChange={(v) => setTipo(v as TipoSubconta)} ariaLabel={`Tipo de ${subconta.nome}`}
+            className="text-sm" opcoes={Object.entries(ROTULO_TIPO_SUBCONTA).map(([valor, rotulo]) => ({ value: valor, label: rotulo }))} />
         </div>
         <div>
           <input className="campo text-sm" inputMode="decimal" value={saldo}

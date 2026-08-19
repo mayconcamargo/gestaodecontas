@@ -12,6 +12,30 @@ export type Atualizacao = {
 // de novidades e o histórico do sino usam essa lista direto.
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-08-18",
+    categoria: "interface",
+    titulo: "CamFinx é grátis",
+    descricao: "Sem trial, sem plano pago e sem limites de uso. Toda conta agora tem acesso completo, para sempre.",
+  },
+  {
+    data: "2026-08-18",
+    categoria: "interface",
+    titulo: "Contas fixas parceladas",
+    descricao: "Cadastre compras parceladas (financiamento, cartão em várias vezes) como conta fixa: informe quantas parcelas e o mês inicial, e o sistema gera sozinho o lançamento certo em cada mês, mostrando \"Parcela X de Y\" em Lançamentos.",
+  },
+  {
+    data: "2026-08-18",
+    categoria: "interface",
+    titulo: "Contrato com prazo em Contas fixas",
+    descricao: "Para contas com prazo definido, como aluguel de 12 meses, dá para limitar quantas vezes ela é gerada. Depois disso o sistema para sozinho e mostra \"Encerrado\" na lista.",
+  },
+  {
+    data: "2026-08-18",
+    categoria: "interface",
+    titulo: "Novo menu de seleção",
+    descricao: "Trocamos os menus nativos do navegador (categoria, conta do Patrimônio, entre outros) por um seletor mais rápido, com navegação pelo teclado e busca por texto.",
+  },
+  {
     data: "2026-08-17",
     categoria: "interface",
     titulo: "Manual do CamFinx",

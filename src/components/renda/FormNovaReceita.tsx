@@ -46,7 +46,7 @@ export function FormNovaReceita({ mes, subcontas }: { mes: string; subcontas: Su
       setValor("");
       setSubcontaId("");
       setTentouSalvar(false);
-      mostrarToast("Renda cadastrada!");
+      mostrarToast("Renda criada!");
     });
   }
 

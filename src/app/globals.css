@@ -17,7 +17,6 @@
 
   --font-display: var(--fonte-display), ui-sans-serif, system-ui;
   --font-sans: var(--fonte-corpo), ui-sans-serif, system-ui;
-  --font-mono: var(--fonte-mono), ui-monospace, monospace;
 }
 
 /* Modo escuro: segue o sistema por padrão (só quando não há escolha manual
@@ -59,8 +58,8 @@
 }
 
 @layer components {
-  /* todo valor em dinheiro usa .num: monoespaçado e com dígitos de mesma largura */
-  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  /* todo valor em dinheiro usa .num: mesma fonte sans-serif do resto do texto, só com dígitos de mesma largura (tabular-nums) pra alinhar em colunas */
+  .num { font-variant-numeric: tabular-nums; }
 
   .card { @apply bg-superficie border border-linha rounded-2xl p-5; }
   .rotulo { @apply text-[11px] uppercase tracking-[0.14em] text-fraco font-semibold; }

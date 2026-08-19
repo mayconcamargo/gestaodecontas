@@ -23,7 +23,7 @@ export function FormPercentuais({ config }: { config: Config }) {
     iniciar(async () => {
       const r = await salvarPercentuais(formData);
       if (r?.erro) setMsg({ tipo: "erro", texto: r.erro });
-      else mostrarToast("Percentuais salvos!");
+      else mostrarToast("Percentuais atualizados!");
     });
   }
 

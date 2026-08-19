@@ -3,11 +3,12 @@
 import { useState, useTransition } from "react";
 import { Upload, Check } from "lucide-react";
 import { analisarExtrato, importarLancamentos, type TransacaoParaRevisao } from "@/app/(app)/lancamentos/importar/acoes";
-import { BUCKETS, ROTULO_BUCKET, type Categoria, type SubcontaExterna } from "@/lib/types";
+import { agruparCategoriasParaSelect, type Categoria, type SubcontaExterna } from "@/lib/types";
 import { brl, dataBR } from "@/lib/format";
 import { CampoArquivo } from "@/components/layout/CampoArquivo";
 import { SeletorSubconta } from "@/components/patrimonio/SeletorSubconta";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 type LinhaRevisao = TransacaoParaRevisao & { incluir: boolean; categoriaId: string; pago: boolean };
 
@@ -102,6 +103,7 @@ export function ImportarExtrato({ categorias, subcontas, bloquearPadrao }: {
   }
 
   const totalIncluidos = linhas.filter((l) => l.incluir).length;
+  const gruposCategoria = agruparCategoriasParaSelect(categorias, bloquearPadrao);
 
   return (
     <section className="card">
@@ -143,20 +145,9 @@ export function ImportarExtrato({ categorias, subcontas, bloquearPadrao }: {
               aria-label="Situação">
               {l.pago ? "Pago" : "A pagar"}
             </button>
-            <select className="campo col-span-2 md:col-span-1" value={l.categoriaId} disabled={l.jaImportado || !l.incluir}
-              onChange={(e) => atualizarLinha(i, "categoriaId", e.target.value)}
-              aria-label="Categoria">
-              <option value="">Categoria...</option>
-              {BUCKETS.map((b) => (
-                <optgroup key={b} label={ROTULO_BUCKET[b]}>
-                  {categorias.filter((c) => c.bucket === b).map((c) => (
-                    <option key={c.id} value={c.id} disabled={bloquearPadrao && c.padrao}>
-                      {c.nome}{bloquearPadrao && c.padrao ? " 🔒 Pro" : ""}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <Select grupos={gruposCategoria} value={l.categoriaId} disabled={l.jaImportado || !l.incluir}
+              onChange={(v) => atualizarLinha(i, "categoriaId", v)} ariaLabel="Categoria" placeholder="Categoria..."
+              className="col-span-2 md:col-span-1" />
           </div>
         ))}
       </div>

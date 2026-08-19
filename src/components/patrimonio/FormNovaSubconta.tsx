@@ -6,6 +6,7 @@ import { CampoArquivo } from "@/components/layout/CampoArquivo";
 import { ROTULO_TIPO_SUBCONTA, type TipoSubconta } from "@/lib/types";
 import { dataBR } from "@/lib/format";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 export function FormNovaSubconta({ contaId, onFechar }: { contaId: string; onFechar: () => void }) {
   const [nome, setNome] = useState("");
@@ -62,12 +63,8 @@ export function FormNovaSubconta({ contaId, onFechar }: { contaId: string; onFec
         </div>
         <div>
           <label className="label" htmlFor={`subconta-tipo-${contaId}`}>Tipo</label>
-          <select id={`subconta-tipo-${contaId}`} className="campo" value={tipo}
-            onChange={(e) => setTipo(e.target.value as TipoSubconta)}>
-            {Object.entries(ROTULO_TIPO_SUBCONTA).map(([valor, rotulo]) => (
-              <option key={valor} value={valor}>{rotulo}</option>
-            ))}
-          </select>
+          <Select id={`subconta-tipo-${contaId}`} value={tipo} onChange={(v) => setTipo(v as TipoSubconta)}
+            opcoes={Object.entries(ROTULO_TIPO_SUBCONTA).map(([valor, rotulo]) => ({ value: valor, label: rotulo }))} />
         </div>
       </div>
 

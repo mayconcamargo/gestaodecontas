@@ -43,7 +43,7 @@ export function FormAlterarSenha({ email }: { email: string }) {
     if (error) { setMsg({ tipo: "erro", texto: MENSAGENS[error.message] ?? error.message }); return; }
 
     setSenhaAtual(""); setSenha(""); setConfirmarSenha("");
-    mostrarToast("Senha alterada com sucesso.");
+    mostrarToast("Senha alterada!");
   }
 
   return (

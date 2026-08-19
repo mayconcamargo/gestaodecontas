@@ -5,6 +5,7 @@ import { alternarPagoParcela } from "@/app/(app)/emprestimos/acoes";
 import { brl, dataBR } from "@/lib/format";
 import type { Emprestimo, ParcelaEmprestimo } from "@/lib/types";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 export function GerenciarPagamentos({ emprestimos, parcelas }: { emprestimos: Emprestimo[]; parcelas: ParcelaEmprestimo[] }) {
   const [emprestimoId, setEmprestimoId] = useState<string>("");
@@ -30,11 +31,9 @@ export function GerenciarPagamentos({ emprestimos, parcelas }: { emprestimos: Em
         <p className="text-sm text-fraco mt-1">Selecione um empréstimo para gerenciar seus pagamentos</p>
       </div>
 
-      <select className="campo mb-4" value={emprestimoId} onChange={(e) => setEmprestimoId(e.target.value)}
-        aria-label="Selecionar empréstimo">
-        <option value="">Selecione um empréstimo...</option>
-        {emprestimos.map((emp) => <option key={emp.id} value={emp.id}>{emp.nome}</option>)}
-      </select>
+      <Select className="mb-4" value={emprestimoId} onChange={setEmprestimoId} ariaLabel="Selecionar empréstimo"
+        placeholder="Selecione um empréstimo..."
+        opcoes={emprestimos.map((emp) => ({ value: emp.id, label: emp.nome }))} />
 
       {!emprestimoId ? (
         <p className="text-fraco text-sm py-6 text-center">Nenhum empréstimo selecionado.</p>

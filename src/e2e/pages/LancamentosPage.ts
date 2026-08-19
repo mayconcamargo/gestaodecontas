@@ -18,7 +18,7 @@ export class LancamentosPage {
     return this.page.locator('input[aria-label="Valor"]');
   }
   get categoriaSelects() {
-    return this.page.locator('select[aria-label="Categoria"]');
+    return this.page.locator('button[aria-label="Categoria"]');
   }
 
   /** Preenche uma linha do formulário de lançamento em lote (por padrão, a primeira). */
@@ -27,7 +27,8 @@ export class LancamentosPage {
     if (opts.data) await this.dataInputs.nth(i).fill(opts.data);
     await this.descricaoInputs.nth(i).fill(opts.descricao);
     await this.valorInputs.nth(i).fill(opts.valor);
-    await this.categoriaSelects.nth(i).selectOption({ label: opts.categoriaNome });
+    await this.categoriaSelects.nth(i).click();
+    await this.page.getByRole("option", { name: opts.categoriaNome, exact: true }).click();
   }
 
   async adicionarLinha() {

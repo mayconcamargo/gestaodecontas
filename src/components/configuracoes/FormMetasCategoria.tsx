@@ -29,7 +29,7 @@ export function FormMetasCategoria({ categorias, metas, renda }: {
       const itens = categorias.map((c) => ({ categoria_id: c.id, valor_planejado: parseValor(valores[c.id] ?? "") || 0 }));
       const r = await salvarMetasCategoria(itens);
       if (r?.erro) { setMsg({ tipo: "erro", texto: r.erro }); return; }
-      mostrarToast("Alocação salva!");
+      mostrarToast("Alocação atualizada!");
     });
   }
 

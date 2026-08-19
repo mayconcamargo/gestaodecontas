@@ -81,7 +81,7 @@ export function Simulador() {
         valorPrestacao: modo === "prestacao" ? parseValor(valorPrestacaoInformado) : undefined,
       });
       if (r?.erro) { setMsg({ tipo: "erro", texto: r.erro }); return; }
-      mostrarToast("Empréstimo salvo, veja na aba Empréstimos.");
+      mostrarToast("Empréstimo criado! Confira na aba Empréstimos.");
       setNome(""); setValor(""); setPrazoMeses(""); setTaxaMensalPct(""); setValorPrestacaoInformado("");
       setResultado(null);
     });

@@ -19,6 +19,7 @@ function lancamento(valor: number, categoriaId = "cat-streaming", nome = "Stream
     categoria_id: categoriaId, tipo: "variavel", pago: true, observacao: null,
     categorias: { id: categoriaId, nome, bucket: "desejo", cor: "#000" },
     subconta_saida_id: null, subconta_entrada_id: null,
+    parcela_numero: null, parcela_total: null,
   };
 }
 

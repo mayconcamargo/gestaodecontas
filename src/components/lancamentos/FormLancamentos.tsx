@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Eraser } from "lucide-react";
 import { salvarLancamentos } from "@/app/(app)/lancamentos/acoes";
-import { BUCKETS, ROTULO_BUCKET, type Categoria } from "@/lib/types";
+import { agruparCategoriasParaSelect, type Categoria } from "@/lib/types";
 import { brl, parseValor } from "@/lib/format";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 type Linha = { data: string; descricao: string; valor: string; categoria_id: string; pago: boolean };
 
@@ -14,7 +15,7 @@ const linhaVazia = (base?: Linha): Linha => ({
   descricao: "",
   valor: "",
   categoria_id: base?.categoria_id ?? "",
-  pago: base?.pago ?? true,
+  pago: base?.pago ?? false,
 });
 
 export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Categoria[]; bloquearPadrao: boolean }) {
@@ -32,6 +33,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
   const semDescricao = (l: Linha) => tentouSalvar && !l.descricao.trim();
   const semValor = (l: Linha) => tentouSalvar && !(parseValor(l.valor) > 0);
   const semCategoria = (l: Linha) => tentouSalvar && !l.categoria_id;
+  const gruposCategoria = agruparCategoriasParaSelect(categorias, bloquearPadrao);
 
   function enviar() {
     setMsg(null);
@@ -49,7 +51,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
       if (r.erro) return setMsg({ tipo: "erro", texto: r.erro });
       setLinhas([linhaVazia(linhas[linhas.length - 1])]);
       setTentouSalvar(false);
-      mostrarToast(`${r.ok} lançamento(s) salvos!`);
+      mostrarToast(`${r.ok} lançamento(s) criado(s)!`);
     });
   }
 
@@ -67,7 +69,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
         <span className="label mb-0">Data</span>
         <span className="label mb-0">Descrição *</span>
         <span className="label mb-0">Valor *</span>
-        <span className="label mb-0">Situação</span>
+        <span className="label mb-0 text-center">Situação</span>
         <span className="label mb-0">Categoria *</span>
         <span />
       </div>
@@ -93,7 +95,7 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
             </div>
 
             <button type="button"
-              className={`text-xs px-2 py-1 rounded-lg border w-fit ${
+              className={`text-xs px-2 py-1 rounded-lg border w-fit mx-auto ${
                 l.pago ? "border-prioridade/40 text-prioridade" : "border-linha text-fraco"}`}
               onClick={() => atualizar(i, "pago", !l.pago)}
               aria-label="Situação">
@@ -101,33 +103,22 @@ export function FormLancamentos({ categorias, bloquearPadrao }: { categorias: Ca
             </button>
 
             <div className="relative">
-              <select className={`campo ${semCategoria(l) ? "border-alerta" : ""}`}
-                value={l.categoria_id} aria-label="Categoria"
-                onChange={(e) => atualizar(i, "categoria_id", e.target.value)}>
-                <option value="">Categoria...</option>
-                {BUCKETS.map((b) => (
-                  <optgroup key={b} label={ROTULO_BUCKET[b]}>
-                    {categorias.filter((c) => c.bucket === b).map((c) => (
-                      <option key={c.id} value={c.id} disabled={bloquearPadrao && c.padrao}>
-                        {c.nome}{bloquearPadrao && c.padrao ? " 🔒 Pro" : ""}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+              <Select grupos={gruposCategoria} value={l.categoria_id} ariaLabel="Categoria" placeholder="Categoria..."
+                className={semCategoria(l) ? "border-alerta" : ""}
+                onChange={(v) => atualizar(i, "categoria_id", v)} />
               {semCategoria(l) && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
             </div>
 
-            <button type="button" aria-label="Remover linha"
+            <button type="button" aria-label={linhas.length === 1 ? "Limpar linha" : "Remover linha"}
               className="btn btn-claro w-10 px-0 text-fraco hover:text-alerta"
               onClick={() => setLinhas((ls) => (ls.length === 1 ? [linhaVazia()] : ls.filter((_, idx) => idx !== i)))}>
-              <Trash2 size={16} />
+              {linhas.length === 1 ? <Eraser size={16} /> : <Trash2 size={16} />}
             </button>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2 items-center justify-between mt-4">
+      <div className="flex flex-wrap gap-2 items-center justify-between mt-7">
         <div className="flex flex-wrap gap-2 items-center">
           <button type="button" className="btn btn-claro"
             onClick={() => setLinhas((ls) => [...ls, linhaVazia(ls[ls.length - 1])])}>

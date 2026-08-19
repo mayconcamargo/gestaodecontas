@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Paperclip, X } from "lucide-react";
 import { enviarSuporte } from "@/app/(app)/configuracoes/acoes";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 const TIPOS = [
   { valor: "problema", nome: "Reportar um problema" },
@@ -85,11 +86,8 @@ export function FormSuporte({ email }: { email: string }) {
 
       <div>
         <label className="label" htmlFor="suporte-tipo">Tipo</label>
-        <select id="suporte-tipo" className="campo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-          {TIPOS.map((t) => (
-            <option key={t.valor} value={t.valor}>{t.nome}</option>
-          ))}
-        </select>
+        <Select id="suporte-tipo" value={tipo} onChange={setTipo}
+          opcoes={TIPOS.map((t) => ({ value: t.valor, label: t.nome }))} />
       </div>
 
       <div>

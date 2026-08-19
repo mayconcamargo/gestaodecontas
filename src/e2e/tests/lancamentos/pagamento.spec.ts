@@ -17,7 +17,6 @@ test.describe("Diálogo de pagamento — débito/crédito atualiza o saldo em Pa
 
     const lancamentos = new LancamentosPage(page);
     await lancamentos.abrir();
-    await page.locator('button[aria-label="Situação"]').first().click(); // vira "A pagar"
     await lancamentos.preencherLinha({ descricao: "Mercado", valor: "150,00", categoriaNome: "Alimentação" });
     await lancamentos.salvar();
 
@@ -41,13 +40,13 @@ test.describe("Diálogo de pagamento — débito/crédito atualiza o saldo em Pa
 
     const lancamentos = new LancamentosPage(page);
     await lancamentos.abrir();
-    await page.locator('button[aria-label="Situação"]').first().click();
     await lancamentos.preencherLinha({ descricao: "Aplicação mensal", valor: "200,00", categoriaNome: "Investimentos" });
     await lancamentos.salvar();
 
     await page.getByRole("button", { name: "A pagar" }).click();
     await page.getByRole("radio", { name: /Crédito/ }).click();
-    await page.locator('select[aria-label="Crédito"]').selectOption({ label: "Reserva CDB" });
+    await page.locator('button[aria-label="Crédito"]').click();
+    await page.getByRole("option", { name: "Reserva CDB", exact: true }).click();
     await page.getByRole("button", { name: "Confirmar pagamento" }).click();
     await expect(page.getByRole("button", { name: "Pago" })).toBeVisible();
 
@@ -65,7 +64,6 @@ test.describe("Diálogo de pagamento — débito/crédito atualiza o saldo em Pa
 
     const lancamentos = new LancamentosPage(page);
     await lancamentos.abrir();
-    await page.locator('button[aria-label="Situação"]').first().click();
     await lancamentos.preencherLinha({ descricao: "Farmácia", valor: "100,00", categoriaNome: "Saúde" });
     await lancamentos.salvar();
 
@@ -92,13 +90,13 @@ test.describe("Diálogo de pagamento — débito/crédito atualiza o saldo em Pa
 
     const lancamentos = new LancamentosPage(page);
     await lancamentos.abrir();
-    await page.locator('button[aria-label="Situação"]').first().click();
     await lancamentos.preencherLinha({ descricao: "Uber", valor: "50,00", categoriaNome: "Transporte" });
     await lancamentos.salvar();
 
     await page.getByRole("button", { name: "A pagar" }).click();
     await expect(page.getByText(/ainda não marcou uma conta de renda/)).toBeVisible();
-    await page.locator('select[aria-label="Débito"]').selectOption({ label: "Conta corrente" });
+    await page.locator('button[aria-label="Débito"]').click();
+    await page.getByRole("option", { name: "Conta corrente", exact: true }).click();
     await page.getByRole("button", { name: "Confirmar pagamento" }).click();
     await expect(page.getByRole("button", { name: "Pago" })).toBeVisible();
 

@@ -21,6 +21,7 @@ export function TabelaLancamentos({ itens, categorias, subcontas, contaRendaId, 
             <th className="font-medium pb-2 pr-3">Data</th>
             <th className="font-medium pb-2 pr-3">Descrição</th>
             <th className="font-medium pb-2 pr-3">Categoria</th>
+            <th className="font-medium pb-2 pr-3">Parcela</th>
             <th className="font-medium pb-2 pr-3">Situação</th>
             <th className="font-medium pb-2 text-right">Valor</th>
             <th />

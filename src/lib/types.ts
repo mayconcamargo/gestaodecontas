@@ -10,7 +10,8 @@ export type Receita = {
 export type DespesaFixa = {
   id: string; descricao: string; valor: number; dia_vencimento: number;
   categoria_id: string; ativo: boolean; categorias?: Categoria | null;
-  subconta_saida_id: string | null;
+  parcelas_total: number | null; parcelas_inicial: number; parcelas_mes_inicio: string | null;
+  limite_ocorrencias: number | null;
 };
 
 export type Lancamento = {
@@ -20,6 +21,7 @@ export type Lancamento = {
   fitid?: string | null;
   subconta_saida_id: string | null;
   subconta_entrada_id: string | null;
+  parcela_numero: number | null; parcela_total: number | null;
 };
 
 export type ModeloOrcamento = "50-30-20" | "base-zero";
@@ -106,3 +108,19 @@ export const COR_BUCKET: Record<Bucket, string> = {
   desejo: "#F08A24",
   prioridade: "#2F9E5E",
 };
+
+/** Tipos do componente <Select> (src/components/ui/Select.tsx) — ficam aqui, não lá, pra esse arquivo (lib) não depender de components. */
+export type OpcaoSelect = { value: string; label: string; disabled?: boolean };
+export type GrupoSelect = { rotulo: string; opcoes: OpcaoSelect[] };
+
+/** Categorias agrupadas por bucket, prontas pra <Select grupos={...}>. Categoria padrão vem desabilitada (com sufixo "🔒 Pro") quando bloquearPadrao é true. */
+export function agruparCategoriasParaSelect(categorias: Categoria[], bloquearPadrao: boolean): GrupoSelect[] {
+  return BUCKETS.map((b) => ({
+    rotulo: ROTULO_BUCKET[b],
+    opcoes: categorias.filter((c) => c.bucket === b).map((c) => ({
+      value: c.id,
+      label: c.nome + (bloquearPadrao && c.padrao ? " 🔒 Pro" : ""),
+      disabled: bloquearPadrao && c.padrao,
+    })),
+  }));
+}

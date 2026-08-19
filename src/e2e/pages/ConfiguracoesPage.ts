@@ -25,7 +25,7 @@ export class ConfiguracoesPage {
   }
 
   get sucessoSenha() {
-    return this.page.getByText("Senha alterada com sucesso.");
+    return this.page.getByText("Senha alterada!");
   }
 
   // ---------- Modelos ----------
@@ -61,6 +61,6 @@ export class ConfiguracoesPage {
   }
 
   get sucessoMenu() {
-    return this.page.getByText("Menu atualizado.");
+    return this.page.getByText("Menu atualizado!");
   }
 }

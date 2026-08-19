@@ -5,6 +5,7 @@ import { criarCategoria } from "@/app/(app)/categorias/acoes";
 import { BUCKETS, ROTULO_BUCKET } from "@/lib/types";
 import { SeletorCor } from "./SeletorCor";
 import { useToast } from "@/components/layout/ToastProvider";
+import { Select } from "@/components/ui/Select";
 
 export function FormNovaCategoria() {
   const [nome, setNome] = useState("");
@@ -48,10 +49,8 @@ export function FormNovaCategoria() {
       </div>
       <div className="relative">
         <label className="label" htmlFor="bucket">Grupo *</label>
-        <select id="bucket" className={`campo ${semGrupo ? "border-alerta" : ""}`}
-          value={bucket} onChange={(e) => setBucket(e.target.value)}>
-          {BUCKETS.map((b) => <option key={b} value={b}>{ROTULO_BUCKET[b]}</option>)}
-        </select>
+        <Select id="bucket" value={bucket} onChange={setBucket} className={semGrupo ? "border-alerta" : ""}
+          opcoes={BUCKETS.map((b) => ({ value: b, label: ROTULO_BUCKET[b] }))} />
         {semGrupo && <p className="absolute left-0 top-full mt-0.5 text-xs text-alerta whitespace-nowrap">Campo obrigatório.</p>}
       </div>
       <div>

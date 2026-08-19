@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { ROTULO_TIPO_SUBCONTA, type TipoSubconta } from "@/lib/types";
 
 export class PatrimonioPage {
   constructor(private readonly page: Page) {}
@@ -20,7 +21,10 @@ export class PatrimonioPage {
 
     const form = cartao.locator("form");
     await form.locator("input.campo").first().fill(opts.nome);
-    if (opts.tipo) await form.locator("select.campo").selectOption(opts.tipo);
+    if (opts.tipo) {
+      await form.getByRole("combobox").click();
+      await this.page.getByRole("option", { name: ROTULO_TIPO_SUBCONTA[opts.tipo as TipoSubconta], exact: true }).click();
+    }
     await form.locator('input[inputmode="decimal"]').fill(opts.saldo);
     await form.getByRole("button", { name: "Criar subconta" }).click();
     await this.page.getByText("Subconta criada!").waitFor({ state: "visible" });
