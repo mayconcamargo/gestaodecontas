@@ -5,7 +5,7 @@ import { salvarPercentuais } from "@/app/(app)/configuracoes/acoes";
 import type { Config } from "@/lib/types";
 import { useToast } from "@/components/layout/ToastProvider";
 
-export function FormPercentuais({ config }: { config: Config }) {
+export function FormPercentuais({ config, disabled = false }: { config: Config; disabled?: boolean }) {
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
   const mostrarToast = useToast();
@@ -28,19 +28,20 @@ export function FormPercentuais({ config }: { config: Config }) {
   }
 
   return (
-    <form onSubmit={enviar} className="card space-y-4">
+    <form onSubmit={enviar} className={`card space-y-4 transition-opacity ${disabled ? "opacity-50" : ""}`}>
+      {disabled && <p className="text-xs text-fraco">Ative o Método 50/30/20 acima para editar.</p>}
       <div className="grid sm:grid-cols-3 gap-3">
         {campos.map(([nome, rotulo, valor]) => (
           <div key={nome}>
             <label className="label" htmlFor={nome}>{rotulo} (%)</label>
             <input id={nome} name={nome} type="number" min={0} max={100} step={1}
-              defaultValue={Number(valor)} className="campo num" />
+              defaultValue={Number(valor)} className="campo num" disabled={disabled} />
           </div>
         ))}
       </div>
       <p className="text-xs text-fraco">A soma dos três precisa dar exatamente 100.</p>
       <div className="flex items-center gap-3">
-        <button className="btn" disabled={salvando} aria-label="Salvar percentuais do método 50/30/20">
+        <button className="btn" disabled={disabled || salvando} aria-label="Salvar percentuais do método 50/30/20">
           {salvando ? "Salvando..." : "Salvar"}
         </button>
         {msg && (

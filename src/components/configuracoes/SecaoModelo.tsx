@@ -56,14 +56,14 @@ export function SecaoModelo({ config, categorias, metas, renda }: {
 
       <div className="space-y-2">
         <p className="rotulo">Método 50/30/20</p>
-        <FormPercentuais config={config} />
+        <FormPercentuais config={config} disabled={modelo !== "50-30-20"} />
       </div>
 
       <div className="space-y-2">
         <p className="rotulo flex items-center gap-1.5">
           Orçamento Base Zero <SeloBeta />
         </p>
-        <FormMetasCategoria categorias={categorias} metas={metas} renda={renda} />
+        <FormMetasCategoria categorias={categorias} metas={metas} renda={renda} disabled={modelo !== "base-zero"} />
       </div>
     </div>
   );

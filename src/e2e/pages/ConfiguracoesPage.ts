@@ -44,6 +44,7 @@ export class ConfiguracoesPage {
 
   async salvarAlocacao() {
     await this.page.click('button[aria-label="Salvar alocação do orçamento base zero"]');
+    await this.page.getByText("Alocação atualizada!").waitFor({ state: "visible" });
   }
 
   // ---------- Menu ----------

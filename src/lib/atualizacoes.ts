@@ -12,6 +12,12 @@ export type Atualizacao = {
 // de novidades e o histórico do sino usam essa lista direto.
 export const ATUALIZACOES: Atualizacao[] = [
   {
+    data: "2026-09-14",
+    categoria: "interface",
+    titulo: "Orçamento Base Zero agora funciona de verdade",
+    descricao: "O Dashboard passou a reagir ao modelo escolhido em Configurações: com o Base Zero ativo, no lugar do Trilho você vê quanto da renda ainda falta alocar e o gasto de cada categoria contra o planejado. Só o formulário do modelo ativo fica editável.",
+  },
+  {
     data: "2026-08-18",
     categoria: "interface",
     titulo: "CamFinx é grátis",

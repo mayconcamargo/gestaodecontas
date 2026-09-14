@@ -1,11 +1,14 @@
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { Trilho } from "@/components/dashboard/Trilho";
 import { CardsBuckets } from "@/components/dashboard/CardsBuckets";
+import { ResumoBaseZero } from "@/components/dashboard/ResumoBaseZero";
 import { Diagnostico } from "@/components/dashboard/Diagnostico";
 import { EvolucaoMensal, PizzaCategorias, LancamentosPorStatus, LancamentosPorCategoria } from "@/components/dashboard/Graficos";
 import { carregarMes, serieMeses, mediaGastoPorCategoria } from "@/lib/dados";
-import { calcularResumo, gerarDiagnostico } from "@/lib/calculos";
+import { calcularResumo, calcularResumoBaseZero, gerarDiagnostico, gerarDiagnosticoBaseZero } from "@/lib/calculos";
+import { criarClienteServidor } from "@/lib/supabase/server";
 import { competenciaAtual, brl } from "@/lib/format";
+import type { Categoria, MetaCategoria } from "@/lib/types";
 
 export default async function Dashboard({
   searchParams,
@@ -18,8 +21,31 @@ export default async function Dashboard({
     mediaGastoPorCategoria(mes),
   ]);
 
-  const resumo = calcularResumo(lancamentos, renda, config);
-  const alertas = gerarDiagnostico(resumo, lancamentos, medias);
+  const ehBaseZero = config.modelo_orcamento === "base-zero";
+
+  // Só busca o que o modelo 50/30/20 não precisa (categorias completas +
+  // metas por categoria) quando o usuário de fato está no Base Zero — não
+  // vale pagar essa query extra pra quem está no modelo padrão.
+  let categorias: Categoria[] = [];
+  let metas: MetaCategoria[] = [];
+  if (ehBaseZero) {
+    const supabase = await criarClienteServidor();
+    const [{ data: catsData }, { data: metasData }] = await Promise.all([
+      supabase.from("categorias").select("*").order("bucket").order("nome"),
+      supabase.from("metas_categoria").select("*"),
+    ]);
+    categorias = (catsData ?? []) as Categoria[];
+    metas = (metasData ?? []) as MetaCategoria[];
+  }
+
+  const resumo = ehBaseZero ? null : calcularResumo(lancamentos, renda, config);
+  const resumoBaseZero = ehBaseZero ? calcularResumoBaseZero(lancamentos, renda, categorias, metas) : null;
+  const alertas = resumo
+    ? gerarDiagnostico(resumo, lancamentos, medias)
+    : gerarDiagnosticoBaseZero(resumoBaseZero!, lancamentos, medias);
+
+  const totalGasto = resumo ? resumo.totalGasto : resumoBaseZero!.totalGasto;
+  const sobra = resumo ? resumo.sobra : resumoBaseZero!.sobra;
 
   const porCategoria = new Map<string, { nome: string; valor: number; cor: string }>();
   for (const l of lancamentos) {
@@ -52,12 +78,18 @@ export default async function Dashboard({
     <div className="space-y-6">
       <Cabecalho
         titulo="Dashboard"
-        descricao={`Gasto no mês: ${brl(resumo.totalGasto)} · Sobra: ${brl(resumo.sobra)}`}
+        descricao={`Gasto no mês: ${brl(totalGasto)} · Sobra: ${brl(sobra)}`}
         mes={mes}
         ajuda="dashboard"
       />
-      <Trilho resumo={resumo} />
-      <CardsBuckets resumo={resumo} />
+      {resumo ? (
+        <>
+          <Trilho resumo={resumo} />
+          <CardsBuckets resumo={resumo} />
+        </>
+      ) : (
+        <ResumoBaseZero resumo={resumoBaseZero!} />
+      )}
       <div className="grid lg:grid-cols-2 gap-4">
         <EvolucaoMensal dados={serie} />
         <PizzaCategorias dados={fatias} />

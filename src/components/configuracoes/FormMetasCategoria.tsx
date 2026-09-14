@@ -6,8 +6,8 @@ import { BUCKETS, ROTULO_BUCKET, type Categoria, type MetaCategoria } from "@/li
 import { brl, parseValor } from "@/lib/format";
 import { useToast } from "@/components/layout/ToastProvider";
 
-export function FormMetasCategoria({ categorias, metas, renda }: {
-  categorias: Categoria[]; metas: MetaCategoria[]; renda: number;
+export function FormMetasCategoria({ categorias, metas, renda, disabled = false }: {
+  categorias: Categoria[]; metas: MetaCategoria[]; renda: number; disabled?: boolean;
 }) {
   const valoresIniciais = useMemo(() => {
     const mapa = new Map(metas.map((m) => [m.categoria_id, String(m.valor_planejado).replace(".", ",")]));
@@ -34,7 +34,8 @@ export function FormMetasCategoria({ categorias, metas, renda }: {
   }
 
   return (
-    <form onSubmit={enviar} className="card space-y-4">
+    <form onSubmit={enviar} className={`card space-y-4 transition-opacity ${disabled ? "opacity-50" : ""}`}>
+      {disabled && <p className="text-xs text-fraco">Ative o Orçamento Base Zero acima para editar.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
         <div className="rounded-xl border border-linha p-3 min-w-0">
           <p className="rotulo mb-1">Renda do mês</p>
@@ -67,7 +68,7 @@ export function FormMetasCategoria({ categorias, metas, renda }: {
                     <input type="text" inputMode="decimal" className="campo num w-32 text-right"
                       placeholder="0,00" value={valores[c.id] ?? ""}
                       onChange={(e) => setValores((v) => ({ ...v, [c.id]: e.target.value }))}
-                      aria-label={`Valor planejado para ${c.nome}`} />
+                      aria-label={`Valor planejado para ${c.nome}`} disabled={disabled} />
                   </div>
                 ))}
               </div>
@@ -77,7 +78,7 @@ export function FormMetasCategoria({ categorias, metas, renda }: {
       </div>
 
       <div className="flex items-center gap-3">
-        <button className="btn" disabled={salvando} aria-label="Salvar alocação do orçamento base zero">
+        <button className="btn" disabled={disabled || salvando} aria-label="Salvar alocação do orçamento base zero">
           {salvando ? "Salvando..." : "Salvar"}
         </button>
         {msg && (

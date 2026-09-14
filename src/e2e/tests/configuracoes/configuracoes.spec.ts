@@ -48,16 +48,28 @@ test.describe("Configurações — alterar senha", () => {
 });
 
 test.describe("Configurações — modelos de orçamento", () => {
-  test("50/30/20 é o modelo padrão, e os dois formulários ficam visíveis e editáveis ao mesmo tempo", async ({ contaNova, page }) => {
+  test("50/30/20 é o modelo padrão: seu formulário fica editável, o do Base Zero fica desabilitado", async ({ contaNova, page }) => {
     const config = new ConfiguracoesPage(page);
     await config.abrir();
     await config.irPara("Modelos");
 
     await expect(config.cardModelo("Método 50/30/20")).toHaveAttribute("aria-pressed", "true");
     await expect(config.cardModelo("Orçamento Base Zero")).toHaveAttribute("aria-pressed", "false");
-    // FormPercentuais (50/30/20) e a alocação por categoria (Base Zero) — ambos editáveis, não é um ou outro
-    await expect(page.locator("#pct_necessidades")).toBeVisible();
-    await expect(page.getByText("Renda do mês", { exact: true })).toBeVisible();
+    // só o formulário do modelo ativo fica editável — o outro fica visível, mas desabilitado.
+    await expect(page.locator("#pct_necessidades")).toBeEnabled();
+    await expect(page.getByLabel(/Valor planejado para/).first()).toBeDisabled();
+  });
+
+  test("trocar pra Orçamento Base Zero inverte quais formulários ficam editáveis", async ({ contaNova, page }) => {
+    const config = new ConfiguracoesPage(page);
+    await config.abrir();
+    await config.irPara("Modelos");
+
+    await config.escolherModelo("Orçamento Base Zero");
+    await expect(page.getByText("Modelo alterado para Orçamento Base Zero!")).toBeVisible();
+
+    await expect(page.locator("#pct_necessidades")).toBeDisabled();
+    await expect(page.getByLabel(/Valor planejado para/).first()).toBeEnabled();
   });
 
   test("trocar pra Orçamento Base Zero marca o card como ativo e persiste depois de recarregar", async ({ contaNova, page }) => {

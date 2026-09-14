@@ -12,10 +12,11 @@ export const MANUAL: SecaoManual[] = [
   {
     slug: "dashboard",
     titulo: "Dashboard",
-    resumo: "Visão geral do mês: quanto entrou, quanto saiu, e se você está dentro do método (necessidades, desejos e prioridades).",
+    resumo: "Visão geral do mês: quanto entrou, quanto saiu, e se você está dentro do modelo de orçamento escolhido.",
     passos: [
-      "O Trilho do mês mostra o quanto da sua renda já foi pra cada grupo: a barra \"Meta\" é o que o método reserva, a \"Real\" é o que você de fato gastou.",
-      "Os três cartões (Necessidades/Desejos/Prioridades) detalham quanto ainda cabe em cada grupo antes de estourar.",
+      "Com o Método 50/30/20 (padrão): o Trilho do mês mostra o quanto da sua renda já foi pra cada grupo (a barra \"Meta\" é o que o método reserva, a \"Real\" é o que você de fato gastou), e os três cartões (Necessidades/Desejos/Prioridades) detalham quanto ainda cabe em cada um antes de estourar.",
+      "Com o Orçamento Base Zero: no lugar do Trilho, aparece o quanto da renda ainda não tem categoria de destino (\"Não alocado\") e uma barra de gasto/planejado por categoria.",
+      "O modelo é escolhido em Configurações → Modelos; trocar ali já muda o que aparece aqui, sem precisar de mais nada.",
       "O Diagnóstico aponta o que precisa de atenção: cada sugestão já tem um link direto pra tela certa (cadastrar renda, revisar lançamentos, etc.).",
       "Use as setas ao lado do mês, no topo, pra navegar entre competências diferentes.",
     ],
@@ -108,7 +109,7 @@ export const MANUAL: SecaoManual[] = [
     resumo: "Sua conta, o modelo de orçamento, o menu lateral e o canal de suporte.",
     passos: [
       "Meu perfil: troca de senha.",
-      "Modelos: escolha entre o método 50/30/20 (padrão) e o Orçamento Base Zero.",
+      "Modelos: escolha entre o método 50/30/20 (padrão) e o Orçamento Base Zero. Só o formulário do modelo ativo fica editável, e a troca já muda o Dashboard na hora.",
       "Menu: esconda itens do menu lateral que você não usa.",
       "Suporte: reporte um problema ou sugira uma melhoria, com anexo de print ou vídeo.",
     ],
