@@ -2,17 +2,15 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./src/e2e/tests",
-  // planos.spec.ts só faz sentido com os limites do plano grátis forçados
-  // (FORCAR_LIMITES_PLANO=true) — roda em suíte própria, ver
-  // playwright.planos.config.ts / npm run test:e2e:planos. "**/" no início
-  // porque o arquivo agora mora em tests/planos/, não direto em tests/.
-  testIgnore: "**/planos.spec.ts",
   fullyParallel: true,
   workers: 1,
   retries: 1,
   // Nunca apagar resultados/vídeos de execuções anteriores automaticamente.
   preserveOutput: "always",
-  reporter: [["list"], ["html", { open: "never" }]],
+  // Tudo que a automação gera (vídeos/traces por teste, relatório HTML) fica
+  // dentro de src/e2e/ junto do resto da suíte, não solto na raiz do projeto.
+  outputDir: "./src/e2e/test-results",
+  reporter: [["list"], ["html", { open: "never", outputFolder: "./src/e2e/playwright-report" }]],
   use: {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",

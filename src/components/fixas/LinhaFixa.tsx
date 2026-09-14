@@ -110,8 +110,8 @@ export function LinhaFixa({ fixa, categorias, bloquearPadrao, mes, ocorrenciasGe
         </div>
 
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          <label className="flex items-center gap-2 text-xs cursor-pointer w-fit">
-            <input type="checkbox" checked={parcelado} onChange={(e) => aoMarcarParcelado(e.target.checked)} />
+          <label className={`flex items-center gap-2 text-xs w-fit ${limitado ? "cursor-not-allowed text-fraco/60" : "cursor-pointer"}`}>
+            <input type="checkbox" checked={parcelado} disabled={limitado} onChange={(e) => aoMarcarParcelado(e.target.checked)} />
             Parcelado
           </label>
           <label className={`flex items-center gap-2 text-xs w-fit ${parcelado ? "cursor-not-allowed text-fraco/60" : "cursor-pointer"}`}>

@@ -13,6 +13,7 @@ export class CategoriasPage {
     await this.page.locator("#bucket").click();
     await this.page.getByRole("option", { name: ROTULO_BUCKET[bucket], exact: true }).click();
     await this.page.click('button:has-text("Adicionar categoria")');
+    await this.page.getByText("Categoria criada!").waitFor({ state: "visible" });
   }
 
   categoria(nome: string) {

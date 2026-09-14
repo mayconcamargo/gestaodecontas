@@ -27,7 +27,7 @@ export const MANUAL: SecaoManual[] = [
     resumo: "Onde você registra os gastos do dia a dia, avulsos ou em lote.",
     passos: [
       "Preencha data, descrição, valor e categoria; clique em \"Adicionar linha\" pra lançar vários de uma vez.",
-      "\"Situação\" começa como Pago: clique pra alternar pra \"A pagar\" se ainda não saiu do bolso.",
+      "\"Situação\" começa como A pagar: clique pra alternar pra \"Pago\" quando já sair do bolso.",
       "Ao marcar como Pago, abre um diálogo perguntando se é um gasto normal (Débito) ou uma transferência/investimento pra outra conta (Crédito); isso atualiza o saldo em Patrimônio automaticamente.",
       "Use o botão \"Importar extrato\" no topo pra subir um arquivo OFX/CSV do banco em vez de digitar um por um.",
     ],
@@ -47,11 +47,13 @@ export const MANUAL: SecaoManual[] = [
   {
     slug: "contas-fixas",
     titulo: "Contas fixas",
-    resumo: "Aluguel, internet, assinaturas: tudo que se repete todo mês com valor parecido.",
+    resumo: "Aluguel, internet, assinaturas, compras parceladas: tudo que se repete todo mês, com fim definido ou não.",
     passos: [
       "Cadastre a conta com descrição, valor, dia de vencimento e categoria.",
       "Clique em \"Gerar contas do mês\" pra criar o lançamento do mês atual como \"A pagar\"; rodar de novo não duplica nada.",
-      "Se quiser que a baixa dessa conta já debite uma conta específica em Patrimônio automaticamente, defina isso no campo \"Débito\" do cadastro.",
+      "Compra financiada ou parcelada no cartão? Marque \"Parcelado\", informe quantas parcelas e o mês inicial: o app já gera todas de uma vez, uma em cada mês certo, e para sozinho quando a última é gerada. Lançamentos mostra \"Parcela 3 de 10\", por exemplo.",
+      "Conta com prazo definido, como um aluguel de 12 meses? Marque \"Contrato com prazo\" e informe quantos meses. Depois de atingir o limite, o app para de gerar sozinho e mostra \"Encerrado\" na lista, como lembrete pra revisar ou renovar.",
+      "Ao marcar como pago em Lançamentos, você escolhe ali se foi débito ou crédito e de qual conta, não precisa mais configurar isso na conta fixa.",
     ],
     imagem: "contas-fixas.png",
   },
@@ -105,7 +107,7 @@ export const MANUAL: SecaoManual[] = [
     titulo: "Configurações",
     resumo: "Sua conta, o modelo de orçamento, o menu lateral e o canal de suporte.",
     passos: [
-      "Meu perfil: troca de senha e status da assinatura/trial.",
+      "Meu perfil: troca de senha.",
       "Modelos: escolha entre o método 50/30/20 (padrão) e o Orçamento Base Zero.",
       "Menu: esconda itens do menu lateral que você não usa.",
       "Suporte: reporte um problema ou sugira uma melhoria, com anexo de print ou vídeo.",

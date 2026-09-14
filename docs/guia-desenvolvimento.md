@@ -141,11 +141,10 @@ todo o app** — `AppShell.tsx` (estrutura geral: barra lateral + conteúdo),
 Lógica sem interface — nenhum arquivo aqui tem JSX:
 
 - `types.ts` — todos os tipos TypeScript compartilhados (`Categoria`,
-  `Lancamento`, `Assinatura`, etc.) e algumas constantes/rótulos.
+  `Lancamento`, etc.) e algumas constantes/rótulos.
 - `format.ts` — formatação de moeda, data, parsing de valor em formato brasileiro.
 - `calculos.ts` — cálculo do resumo financeiro do mês (usado no dashboard).
 - `dados.ts` — funções que buscam e agregam dados de várias tabelas de uma vez.
-- `planos.ts` — toda a lógica de acesso (trial, assinatura, `garantirAcesso()`).
 - `senha.ts`, `erroAuth.ts` — validação de senha e tradução de erros do Supabase Auth.
 - `emprestimo.ts`, `extrato.ts`, `notaFiscal.ts` — lógica de cada feature específica (tabela Price, parser de OFX/CSV, parser de PDF de nota fiscal).
 - `supabase/` — os 3 jeitos de conectar no Supabase (ver seção 5).
@@ -290,12 +289,6 @@ conteúdo). É ele que decide a largura máxima do conteúdo
   causou bastante confusão nesta sessão de desenvolvimento; se der erro
   `PGRST204`/`PGRST205` com uma coluna que você tem certeza que existe, é
   quase sempre isso.
-- **O bloqueio de trial/assinatura só vale em produção** — em dev, todo
-  mundo tem acesso liberado sempre (`BLOQUEIO_ATIVO` em `src/lib/planos.ts`
-  só liga com `VERCEL_ENV=production` ou a variável de teste
-  `FORCAR_LIMITES_PLANO=true`, usada pela suíte `npm run
-  test:e2e:planos`). Não é bug se você não conseguir reproduzir uma tela
-  de bloqueio local sem essa variável.
 - **Contas fixas de teste**: `gestao@test.com` / senha nas notas internas
   do time — use essa conta em teste manual em vez de criar conta nova toda
   hora (o Supabase tem limite de quantos cadastros por hora, e testes
@@ -306,7 +299,6 @@ conteúdo). É ele que decide a largura máxima do conteúdo
 ```bash
 npm run test:e2e              # suíte inteira
 npx playwright test src/e2e/tests/renda   # só uma pasta
-npm run test:e2e:planos       # suíte do gate de trial/assinatura (porta própria, 3001)
 npm run test:e2e:ui           # interface visual do Playwright, útil pra depurar
 ```
 
@@ -314,5 +306,5 @@ npm run test:e2e:ui           # interface visual do Playwright, útil pra depura
 
 Isso é um assunto grande o suficiente pra ter o próprio documento — ver
 [`docs/deploy-producao.md`](./deploy-producao.md): passo a passo completo,
-variáveis de ambiente da Vercel, configuração do Mercado Pago, e uma
-tabela de erros já vistos com a causa real de cada um.
+variáveis de ambiente da Vercel, e uma tabela de erros já vistos com a
+causa real de cada um.

@@ -1,6 +1,15 @@
 import { test, expect } from "../../fixtures/fixtures";
 import { ImportarExtratoPage } from "../../pages/ImportarExtratoPage";
 import { LancamentosPage } from "../../pages/LancamentosPage";
+import { competenciaAtual, dataBR } from "@/lib/format";
+
+// Datas relativas a "hoje" (não fixas em agosto de 2026) — os lançamentos
+// importados caem sempre na competência atual, então lancamentos.abrir(mes)
+// os encontra em qualquer dia que o teste rodar, não só naquele mês específico.
+const HOJE_ISO = new Date().toISOString().slice(0, 10);
+const HOJE_BR = dataBR(HOJE_ISO); // DD/MM/AAAA, formato do CSV
+const HOJE_OFX = HOJE_ISO.replace(/-/g, ""); // AAAAMMDD, formato do OFX
+const MES_ATUAL = competenciaAtual();
 
 function ofx(transacoes: { data: string; valor: string; fitid: string; memo: string }[]) {
   const blocos = transacoes.map((t) => [
@@ -22,7 +31,7 @@ test.describe("Importar extrato (OFX/CSV)", () => {
     // ponto e vírgula, não vírgula — os valores usam vírgula como decimal ("-89,90"),
     // então vírgula não pode ser o delimitador de coluna também (ambiguidade real,
     // é por isso que bancos brasileiros exportam CSV com ; em vez de ,).
-    const csv = "Data;Descrição;Valor\n01/08/2026;Mercado Central;-89,90\n02/08/2026;Salário (crédito);1500,00\n";
+    const csv = `Data;Descrição;Valor\n${HOJE_BR};Mercado Central;-89,90\n${HOJE_BR};Salário (crédito);1500,00\n`;
 
     await importar.abrir();
     await importar.selecionarArquivo("extrato.csv", csv, "text/csv");
@@ -34,7 +43,7 @@ test.describe("Importar extrato (OFX/CSV)", () => {
 
     await expect(importar.mensagemConcluido).toBeVisible();
 
-    await lancamentos.abrir();
+    await lancamentos.abrir(MES_ATUAL);
     await expect(lancamentos.linhasTabela).toHaveCount(1);
     await expect(lancamentos.linhasTabela.first()).toContainText("Mercado Central");
     await expect(lancamentos.linhasTabela.first()).toContainText("R$ 89,90");
@@ -44,8 +53,8 @@ test.describe("Importar extrato (OFX/CSV)", () => {
     const importar = new ImportarExtratoPage(page);
     const lancamentos = new LancamentosPage(page);
     const arquivo = ofx([
-      { data: "20260801", valor: "-45.00", fitid: "DEDUPE1", memo: "Farmacia" },
-      { data: "20260802", valor: "-60.00", fitid: "DEDUPE2", memo: "Posto" },
+      { data: HOJE_OFX, valor: "-45.00", fitid: "DEDUPE1", memo: "Farmacia" },
+      { data: HOJE_OFX, valor: "-60.00", fitid: "DEDUPE2", memo: "Posto" },
     ]);
 
     // primeira importação
@@ -58,7 +67,7 @@ test.describe("Importar extrato (OFX/CSV)", () => {
     await importar.confirmar();
     await expect(importar.mensagemConcluido).toBeVisible();
 
-    await lancamentos.abrir();
+    await lancamentos.abrir(MES_ATUAL);
     await expect(lancamentos.linhasTabela).toHaveCount(2);
 
     // reimportar o mesmo arquivo
@@ -71,14 +80,14 @@ test.describe("Importar extrato (OFX/CSV)", () => {
     await expect(importar.linhasRevisao.nth(0)).not.toBeChecked();
 
     // nada novo foi criado
-    await lancamentos.abrir();
+    await lancamentos.abrir(MES_ATUAL);
     await expect(lancamentos.linhasTabela).toHaveCount(2);
   });
 
   test("CSV importado duas vezes: a segunda vez vem tudo marcado como já importado, nada duplica", async ({ contaNova, page }) => {
     const importar = new ImportarExtratoPage(page);
     const lancamentos = new LancamentosPage(page);
-    const csv = "Data;Descrição;Valor\n01/08/2026;Farmacia;-45,00\n02/08/2026;Posto;-60,00\n";
+    const csv = `Data;Descrição;Valor\n${HOJE_BR};Farmacia;-45,00\n${HOJE_BR};Posto;-60,00\n`;
 
     // primeira importação
     await importar.abrir();
@@ -90,7 +99,7 @@ test.describe("Importar extrato (OFX/CSV)", () => {
     await importar.confirmar();
     await expect(importar.mensagemConcluido).toBeVisible();
 
-    await lancamentos.abrir();
+    await lancamentos.abrir(MES_ATUAL);
     await expect(lancamentos.linhasTabela).toHaveCount(2);
 
     // reimportar o mesmo arquivo (mesmo nome e conteúdo) — CSV não tem FITID
@@ -105,7 +114,7 @@ test.describe("Importar extrato (OFX/CSV)", () => {
     await expect(importar.linhasRevisao.nth(0)).not.toBeChecked();
 
     // nada novo foi criado
-    await lancamentos.abrir();
+    await lancamentos.abrir(MES_ATUAL);
     await expect(lancamentos.linhasTabela).toHaveCount(2);
   });
 

@@ -18,14 +18,21 @@ src/e2e/
   fixtures/fixtures.ts   # helper: cria conta com e-mail único e já loga
   pages/                 # Page Objects — uma classe por página (DashboardPage, LancamentosPage...)
   tests/
-    login/        auth.spec.ts, senha.spec.ts, esqueci-senha.spec.ts
-    dashboard/    calculos.spec.ts, anomalias.spec.ts, responsivo.spec.ts
-    lancamentos/  lancamentos.spec.ts, extrato.spec.ts, importar-extrato.spec.ts
-    categorias/   categorias.spec.ts
-    contas-fixas/ fixas.spec.ts
-    planos/       planos.spec.ts   # suíte à parte, ver seção "testando feature flags" abaixo
-    pwa/          pwa.spec.ts
+    ajuda/         ajuda.spec.ts
+    categorias/    categorias.spec.ts
+    configuracoes/ configuracoes.spec.ts
+    contas-fixas/  fixas.spec.ts
+    dashboard/     calculos.spec.ts, anomalias.spec.ts, barra-lateral.spec.ts, menu-usuario.spec.ts, responsivo.spec.ts
+    emprestimos/   calculos.spec.ts, emprestimos.spec.ts
+    lancamentos/   lancamentos.spec.ts, extrato.spec.ts, importar-extrato.spec.ts, pagamento.spec.ts
+    login/         auth.spec.ts, erroAuth.spec.ts, senha.spec.ts, esqueci-senha.spec.ts
+    notasfiscais/  parser.spec.ts, notasfiscais.spec.ts
+    patrimonio/    patrimonio.spec.ts
+    pwa/           pwa.spec.ts
+    renda/         renda.spec.ts
 ```
+
+Ver a tabela completa (arquivo por arquivo, o que cada um cobre) no [`README.md`](../README.md), seção 6.
 
 Cada teste mora na pasta da aba/área que ele cobre, não solto na raiz de `tests/` — facilita achar "onde está o teste de X" sem precisar abrir cada arquivo. `fixtures/` e `pages/` ficam fora de `tests/` porque são helpers compartilhados entre várias áreas, não teste de ninguém específico.
 
@@ -69,24 +76,6 @@ Formas seguras de evitar isso:
 - `{ exact: true }` com a **string inteira** do elemento-alvo (não um pedaço) — como o texto ancestral quase sempre tem MAIS conteúdo que o elemento-alvo, `exact: true` só bate no elemento certo
 - Locators tipados (`getByRole`, `getByLabel`) em vez de `getByText` sempre que possível — são inerentemente mais precisos
 - Escopar por tag: `page.locator("p", { hasText: "..." })` restringe a busca a um tipo de elemento
-
-## Testando feature flags sem quebrar a suíte principal
-
-Quando uma regra só vale em produção (`LIMITES_ATIVOS` — ver skill de desenvolvimento web), a suíte principal roda com a flag **desligada** (comportamento liberado) de propósito — não dá pra simplesmente ligar a flag pra suíte inteira, porque os testes existentes assumem acesso livre (ex.: selecionar qualquer categoria por índice, o que quebraria se categorias padrão viessem bloqueadas).
-
-A solução: uma suíte **separada**, com seu próprio config e variável de ambiente:
-
-```
-playwright.planos.config.ts   # testMatch: "**/planos.spec.ts", porta própria (3001), env FORCAR_LIMITES_PLANO=true
-playwright.config.ts          # testIgnore: "**/planos.spec.ts" (a suíte principal explicitamente ignora esse arquivo)
-```
-
-```bash
-npm run test:e2e         # suíte principal, limites desligados
-npm run test:e2e:planos  # suíte da feature flag, limites ligados, porta 3001
-```
-
-As duas nunca rodam ao mesmo tempo por acidente (`testIgnore`/`testMatch` são mutuamente exclusivos), e usam portas diferentes caso alguém rode as duas em paralelo mesmo assim.
 
 ## Vídeo único de demonstração vs. vídeo por teste
 

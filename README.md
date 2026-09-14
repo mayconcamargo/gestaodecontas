@@ -201,49 +201,60 @@ Ficam em `src/e2e/`, escritos com Playwright, organizados por aba/área — um t
 ```
 src/e2e/
   fixtures/fixtures.ts          # cria conta nova (e-mail aleatório) e já entra logado
-  pages/                        # Page Objects (DashboardPage, LancamentosPage, CategoriasPage, RendaPage, ImportarExtratoPage, PwaHelper)
+  pages/                        # Page Objects — um por tela: CategoriasPage, ConfiguracoesPage,
+                                 # DashboardPage, EmprestimosPage, FixasPage, ImportarExtratoPage,
+                                 # LancamentosPage, NotasFiscaisPage, PatrimonioPage, PwaHelper, RendaPage
   tests/
-    login/       auth.spec.ts, senha.spec.ts, esqueci-senha.spec.ts
-    dashboard/   calculos.spec.ts, anomalias.spec.ts, responsivo.spec.ts
-    lancamentos/ lancamentos.spec.ts, extrato.spec.ts, importar-extrato.spec.ts
-    categorias/  categorias.spec.ts
-    contas-fixas/ fixas.spec.ts
-    planos/      planos.spec.ts   (suíte à parte, ver abaixo)
-    pwa/         pwa.spec.ts
+    ajuda/         ajuda.spec.ts
+    categorias/    categorias.spec.ts
+    configuracoes/ configuracoes.spec.ts
+    contas-fixas/  fixas.spec.ts
+    dashboard/     calculos.spec.ts, anomalias.spec.ts, barra-lateral.spec.ts, menu-usuario.spec.ts, responsivo.spec.ts
+    emprestimos/   calculos.spec.ts, emprestimos.spec.ts
+    lancamentos/   lancamentos.spec.ts, extrato.spec.ts, importar-extrato.spec.ts, pagamento.spec.ts
+    login/         auth.spec.ts, erroAuth.spec.ts, senha.spec.ts, esqueci-senha.spec.ts
+    notasfiscais/  parser.spec.ts, notasfiscais.spec.ts
+    patrimonio/    patrimonio.spec.ts
+    pwa/           pwa.spec.ts
+    renda/         renda.spec.ts
 ```
+
+Cada área mistura, quando faz sentido, um `.spec.ts` de **lógica pura** (sem `page`, roda instantâneo — ex.: `calculos.spec.ts`, `extrato.spec.ts`, `parser.spec.ts`, `erroAuth.spec.ts`) com um `.spec.ts` de **UI** (usa a fixture `contaNova`, testa o fluxo clicando de verdade).
 
 | Arquivo | O que cobre |
 |---|---|
 | `login/auth.spec.ts` | Cadastro cria conta e já entra direto (sem confirmação de e-mail), categorias padrão aparecem, logout bloqueia rotas internas, senha errada mostra mensagem amigável |
+| `login/erroAuth.spec.ts` | Tabela de decisão pura pra `mensagemErroAuth` — traduz o erro cru do Supabase Auth pra uma mensagem amigável em pt-BR |
 | `login/senha.spec.ts` | Cada regra de senha (tamanho, maiúscula, minúscula, símbolo, número) barra o cadastro com a mensagem certa; confirmar senha diferente é recusado; checklist ao vivo marca os requisitos conforme digita; botão de mostrar/ocultar alterna o `type` do campo |
 | `login/esqueci-senha.spec.ts` | Navegação entre as três etapas do fluxo de recuperação; código inválido mostra erro e não avança para a troca de senha (o envio real do e-mail/código não é verificável em teste automatizado) |
 | `dashboard/calculos.spec.ts` | Tabela de decisão pura (sem navegador) pra `gerarDiagnostico` — detecção de anomalia por regra fixa |
 | `dashboard/anomalias.spec.ts` | Integração via UI: gasto muito acima da média histórica da categoria aparece no Diagnóstico, mesmo sem renda cadastrada |
+| `dashboard/barra-lateral.spec.ts` | Recolher/expandir a barra lateral, e que a preferência persiste (localStorage) |
+| `dashboard/menu-usuario.spec.ts` | Menu de conta (canto superior direito): abre, mostra e-mail, sai |
 | `dashboard/responsivo.spec.ts` | Nenhuma página gera scroll horizontal do celular (375px) a um monitor 4K (3840px); em telas largas o conteúdo fica centralizado, não colado à esquerda |
 | `lancamentos/lancamentos.spec.ts` | Descrição, Valor e Categoria são obrigatórios; o parser de valores aceita formato brasileiro com milhar (`1.500,00`); lançamento em lote soma o total corretamente; mesma validação obrigatória em Renda |
 | `lancamentos/extrato.spec.ts` | Tabela de decisão pura pro parser de OFX/CSV — inclui um arquivo OFX real de banco como fixture de regressão |
 | `lancamentos/importar-extrato.spec.ts` | Fluxo completo de upload → revisão → importação, e o dedupe por `fitid` numa reimportação |
+| `lancamentos/pagamento.spec.ts` | Diálogo "Marcar como pago" (débito/crédito): debita/credita a conta certa em Patrimônio, desmarcar reverte o saldo, modo livre sem conta de renda definida |
 | `categorias/categorias.spec.ts` | Nome e Grupo são obrigatórios (destaque em vermelho ao tentar salvar vazio); cadastra categoria nova no grupo escolhido |
-| `contas-fixas/fixas.spec.ts` | Descrição, Valor e Categoria são obrigatórios; seleção de categoria funciona e salva a conta fixa; gerar contas do mês não duplica ao rodar duas vezes |
-| `planos/planos.spec.ts` | Suíte à parte (ver abaixo) — paywall do plano grátis: categorias padrão bloqueadas, limites de lançamentos/categorias/renda, gráficos do dashboard, seção Plano em Configurações |
+| `configuracoes/configuracoes.spec.ts` | Abas (Meu perfil, Modelos, Menu, Suporte); troca de senha; percentuais do modelo 50/30/20; ocultar item do menu lateral |
+| `contas-fixas/fixas.spec.ts` | Descrição, Valor e Categoria são obrigatórios; gerar contas do mês não duplica ao rodar de novo; parcelamento gera todas as parcelas de uma vez, uma por mês; contrato com prazo para de gerar sozinho ao atingir o limite; os dois são mutuamente exclusivos na UI |
+| `renda/renda.spec.ts` | Editar e excluir uma renda; usar o saldo de uma conta do Patrimônio como renda; ligar/desligar "usar saldo do Patrimônio como minha renda" |
+| `emprestimos/calculos.spec.ts` | Tabela de decisão pura pra `calcularPrestacao`, `calcularTaxaPelaPrestacao` e `gerarTabelaAmortizacao` (tabela Price) |
+| `emprestimos/emprestimos.spec.ts` | Simular por taxa ou por prestação desejada, salvar, marcar parcela como paga, encerrar/reativar/excluir um empréstimo |
+| `notasfiscais/parser.spec.ts` | Tabela de decisão pura pra `parseNotaFiscal` e `gerarLancamentosDaNota` — extração de produtos/valores do texto de um PDF |
+| `notasfiscais/notasfiscais.spec.ts` | UI do modal de importação: abrir/fechar, aba Scan QR Code ("em breve"), validações (sem arquivo, PDF corrompido) — o parsing em si já é coberto por `parser.spec.ts`, sem precisar fabricar um PDF binário de verdade |
+| `patrimonio/patrimonio.spec.ts` | Contas e subcontas, marcar/desmarcar conta de renda, editar saldo, excluir subconta |
+| `ajuda/ajuda.spec.ts` | Sino do topo abre o histórico completo de novidades; Manual lista as seções e aceita feedback (carinhas); ícone de ajuda contextual ("?") abre o mesmo conteúdo sem sair da tela |
 | `pwa/pwa.spec.ts` | Manifest válido, service worker registra e responde 200, meta tags de instalabilidade presentes |
 
 Rodar:
 
 ```bash
-npm run test:e2e         # roda tudo em modo headless (limites do plano grátis desligados)
+npm run test:e2e         # roda tudo em modo headless
 npm run test:e2e:ui      # abre a interface do Playwright para depurar teste a teste
 npm run test:e2e:video   # grava 1 vídeo único com todos os cenários (ver abaixo)
-npm run test:e2e:planos  # suíte do paywall, com os limites do plano grátis forçados (ver abaixo)
 ```
-
-### Testando o paywall do plano grátis (`planos.spec.ts`)
-
-Os limites do plano grátis só ficam ativos em produção real (`LIMITES_ATIVOS` em `lib/planos.ts`, seção 10) — em dev/local (inclusive rodando `npm run test:e2e` normal) tudo fica liberado de propósito, então esses testes não fariam sentido na suíte principal (e quebrariam, porque as categorias padrão viriam sem cadeado nenhum).
-
-Por isso `planos.spec.ts` roda numa suíte própria: `playwright.planos.config.ts` sobe o servidor numa porta separada (**3001**, pra não brigar com um `npm run dev`/`npm run start` já rodando na 3000) com a variável `FORCAR_LIMITES_PLANO=true`, que liga `LIMITES_ATIVOS` mesmo fora da Vercel. A suíte principal (`playwright.config.ts`) explicitamente ignora esse arquivo (`testIgnore`), e vice-versa (`testMatch` só pega `planos.spec.ts`) — rodar `npm run test:e2e` não afeta nem é afetado por `npm run test:e2e:planos`.
-
-Um detalhe que já mordeu durante o desenvolvimento: como `npm run test:e2e:planos` usa `npm run start` (build de produção), qualquer alteração em `lib/planos.ts` (ou qualquer código server-side) só aparece no teste depois de rodar `npm run build` de novo — `next start` serve o que já está compilado em `.next/`, não o código-fonte atual. Se um teste dessa suíte falhar de um jeito que não faz sentido (comportamento igual ao do plano liberado), o primeiro suspeito é build desatualizado, não o teste em si.
 
 ### Rodando a suíte todo dia automaticamente
 
@@ -253,7 +264,7 @@ Cada teste sobe uma conta de e-mail única (`e2e.<nome-do-teste>.<timestamp>@exa
 
 `playwright.config.ts`:
 - `webServer` sobe `npm run start` (build de produção) automaticamente antes dos testes — mais rápido e estável que `npm run dev`, que recompila rotas sob demanda e pode causar timeouts aleatórios em navegações.
-- `preserveOutput: "always"` garante que `test-results/` (vídeos, traces) de execuções anteriores não sejam apagados a cada nova rodada.
+- `preserveOutput: "always"` garante que `src/e2e/test-results/` (vídeos, traces) de execuções anteriores não sejam apagados a cada nova rodada.
 - `retries: 1` reexecuta automaticamente um teste que falhar uma vez antes de reportar erro — cobre falhas transitórias (rede, e-mail) sem intervenção manual.
 
 ### Vídeo único de demonstração (`scripts/gravar-video-e2e.mjs`)
@@ -265,7 +276,7 @@ npm run build && npm run start   # em um terminal, deixe rodando
 npm run test:e2e:video           # em outro terminal
 ```
 
-Cada execução salva um arquivo novo em `videos/demo-e2e-<timestamp>.webm` **sem apagar os anteriores** (pasta gitignored, arquivos grandes demais para versionar).
+Cada execução salva um arquivo novo em `src/e2e/videos/demo-e2e-<timestamp>.webm` **sem apagar os anteriores** (pasta gitignored, arquivos grandes demais para versionar).
 
 ---
 

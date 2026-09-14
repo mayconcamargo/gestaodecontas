@@ -77,10 +77,6 @@ Aba **Actions** do repositório no GitHub mostra o histórico de execuções (ve
 
 O GitHub já manda e-mail automaticamente para quem tem acesso ao repositório quando um workflow agendado falha — não precisa configurar nada extra pra isso. Dá pra ajustar em **Settings (da sua conta) → Notifications → Actions**.
 
-### 5. Rodar a suíte do paywall também (opcional)
-
-Se quiser incluir `npm run test:e2e:planos` (que testa os limites do plano grátis, ver README seção 10), adicionar mais um step similar ao "Rodar suíte principal" acima, chamando esse comando — ele já sobe o próprio servidor numa porta separada (3001), então não conflita com o passo anterior.
-
 ## Alternativas descartadas (e por quê)
 
 | Ferramenta | Por que não |

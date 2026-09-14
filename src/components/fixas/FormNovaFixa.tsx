@@ -110,8 +110,8 @@ export function FormNovaFixa({ categorias, bloquearPadrao }: {
       </div>
 
       <div className="flex flex-wrap gap-x-5 gap-y-2">
-        <label className="flex items-center gap-2 text-sm cursor-pointer w-fit">
-          <input type="checkbox" checked={parcelado} onChange={(e) => aoMarcarParcelado(e.target.checked)} />
+        <label className={`flex items-center gap-2 text-sm w-fit ${limitado ? "cursor-not-allowed text-fraco/60" : "cursor-pointer"}`}>
+          <input type="checkbox" checked={parcelado} disabled={limitado} onChange={(e) => aoMarcarParcelado(e.target.checked)} />
           Parcelado (ex.: Compra financiada em várias vezes)
         </label>
         <label className={`flex items-center gap-2 text-sm w-fit ${parcelado ? "cursor-not-allowed text-fraco/60" : "cursor-pointer"}`}>

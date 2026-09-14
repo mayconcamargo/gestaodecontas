@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.resolve(__dirname, "..");
-const pastaVideos = path.join(raiz, "videos");
+const pastaVideos = path.join(raiz, "src/e2e/videos");
 fs.mkdirSync(pastaVideos, { recursive: true });
 
 const BASE_URL = "http://localhost:3000";

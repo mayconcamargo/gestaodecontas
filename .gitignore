@@ -13,15 +13,14 @@
 # testing
 /coverage
 
-# playwright (testes e2e)
-/test-results/
-/playwright-report/
-/playwright-report-planos/
+# playwright (testes e2e) — tudo dentro de src/e2e/, não solto na raiz
+/src/e2e/test-results/
+/src/e2e/playwright-report/
 /blob-report/
 /playwright/.cache/
 
 # vídeo de demonstração gerado por scripts/gravar-video-e2e.mjs (arquivo grande, não versionar)
-/videos/
+/src/e2e/videos/
 
 # next.js
 /.next/

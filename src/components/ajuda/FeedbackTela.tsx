@@ -60,7 +60,7 @@ export function FeedbackTela({ tela, valorInicial = null }: { tela: string; valo
         </div>
       )}
 
-      <button type="button" onClick={() => setAberto((a) => !a)}
+      <button type="button" onClick={() => setAberto(true)}
         aria-label="Dar feedback sobre essa tela" aria-expanded={aberto}
         style={{ backgroundColor: atual?.cor ?? COR_NEUTRA }}
         className="size-11 rounded-full flex items-center justify-center text-white shadow-lg transition hover:brightness-110">
